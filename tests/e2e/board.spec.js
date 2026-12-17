@@ -71,16 +71,17 @@ test("open a board, drop a note, reload, and see it persist", async ({ page, req
     await expect(nodes).toHaveCount(2);
     await expect(edges).toHaveCount(1);
 
-    // Double-click an empty spot on the pane to drop a clip note, already open
+    // The toolbar + opens the tool ring; Quick note drops a clip already open
     // for typing.
     const pane = page.locator(".react-flow__pane");
-    await pane.dblclick({ position: { x: 700, y: 450 } });
+    await page.getByTitle("Add to board").click();
+    await page.getByRole("menuitem", { name: "Quick note" }).click();
 
     const textarea = page.locator("textarea:focus");
     await textarea.fill("Third clue");
 
-    // Click elsewhere on the pane to blur (commit) the new note.
-    await pane.click({ position: { x: 700, y: 550 } });
+    // Click bare pane at the far left to blur (commit) the new note.
+    await pane.click({ position: { x: 20, y: 400 } });
 
     await expect(nodes).toHaveCount(3);
 
@@ -313,11 +314,12 @@ test("cut a node on one board and paste it onto a different board", async ({ pag
     await page.goto(`/?id=${from}`);
     await expect(page.locator(".react-flow__pane")).toBeVisible();
     const pane = page.locator(".react-flow__pane");
-    await pane.dblclick({ position: { x: 320, y: 260 } });   // drops a clip note, open for typing
+    await page.getByTitle("Add to board").click();
+    await page.getByRole("menuitem", { name: "Quick note" }).click(); // a clip, open for typing
     const note = page.locator(".react-flow__node-clip");
     await expect(note).toHaveCount(1);
     await page.locator("textarea:focus").fill("moved evidence");
-    await pane.click({ position: { x: 700, y: 520 } });       // blur commits the text
+    await pane.click({ position: { x: 20, y: 400 } });        // blur commits the text
     await note.click();                                       // and select it
     await page.keyboard.press("ControlOrMeta+x");
     await expect(page.getByText(/^Cut 1 item$/)).toBeVisible();

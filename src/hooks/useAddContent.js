@@ -215,7 +215,8 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
     // Do NOT clear `ring` here - the ring plays its own retract and calls
     // onClose when the sweep lands. Nulling it here unmounted it mid-animation.
     if (it.action === 'image' || it.key === 'image') { fileRef.current?.click(); return }
-    addNodeOfType(it.key, at, it.extra, true)
+    // A quick note lands open for typing - it is the old double-click note.
+    addNodeOfType(it.key, at, it.key === 'clip' ? { ...it.extra, autoEdit: true } : it.extra, true)
   }, [ring, screenToFlowPosition, addNodeOfType, fileRef])
 
   // The toolbar's + summons the ring over the middle of the canvas, so the
