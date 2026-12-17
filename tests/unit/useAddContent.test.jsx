@@ -72,6 +72,20 @@ describe("useAddContent", () => {
     expect(result.current.pastePos()).toEqual({ x: 120, y: 90 });
   });
 
+  it("the top bar offers the 4 most-used tools, defaulting to note, sticky, text, photo", () => {
+    localStorage.removeItem("forensic-tool-uses");
+    const { result, applied } = setup();
+    expect(result.current.quickTools.map((t) => t.key)).toEqual(["clip", "note", "text", "image"]);
+    act(() => { result.current.pickQuickTool(result.current.quickTools[0]); });
+    expect(applied([])[0].data.autoEdit).toBe(true); // a quick note opens for typing
+    // Using a tool twice moves it to the front.
+    const stamp = { key: "stamp", extra: { label: "SECRET" } };
+    act(() => { result.current.pickQuickTool(stamp); });
+    act(() => { result.current.pickQuickTool(stamp); });
+    expect(result.current.quickTools[0].key).toBe("stamp");
+    expect(result.current.quickTools).toHaveLength(4);
+  });
+
   it("the ring opens over the fab (clamped on-screen)", () => {
     const { result } = setup();
     act(() => { result.current.openRingAtFab(); });

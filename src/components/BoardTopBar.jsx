@@ -38,7 +38,7 @@ function ZoomPct() {
 // cluster and the Format pill on the right. It slides left of the docked panel.
 export function BoardTopBar({
   canEdit, readOnly, title, onTitle, save, adding, onBack,
-  undo, redo, canUndo, canRedo, onFit, onAddTool, onFormat, formatOpen,
+  undo, redo, canUndo, canRedo, onFit, quickTools = [], onQuickTool, onFormat, formatOpen,
 }) {
   const saveLabel = SAVE_LABEL[save]
   const dim = (on) => ({ ...iconBtn, opacity: on ? 1 : 0.35, cursor: on ? 'pointer' : 'default' })
@@ -89,12 +89,13 @@ export function BoardTopBar({
       )}
       <div style={{ flex: 1 }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0, background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 10, padding: '4px 6px', boxShadow: 'var(--shadow-sm)', pointerEvents: 'auto' }}>
-        {canEdit && (
-          <button
-            onClick={onAddTool} title="Add to board"
-            style={{ ...iconBtn, width: 27, height: 27, background: 'var(--accent)', color: 'var(--accent-ink)', marginRight: 3 }}
-          ><Icon name="plus" size={17} /></button>
-        )}
+        {/* Your most-used tools, one click each; the bottom-left + has them all. */}
+        {quickTools.map((t) => (
+          <button key={t.key} onClick={() => onQuickTool(t)} title={t.label} aria-label={t.label} style={iconBtn}>
+            {t.glyph ? <span style={{ fontSize: 15 }}>{t.glyph}</span> : <Icon name={t.icon} size={16} />}
+          </button>
+        ))}
+        {quickTools.length > 0 && <span aria-hidden style={{ width: 1, height: 18, background: 'var(--border)', margin: '0 4px' }} />}
         <ZoomPct />
         {canEdit && <button onClick={undo} disabled={!canUndo} title="Undo (Cmd/Ctrl+Z)" style={dim(canUndo)}><Icon name="undo" size={16} /></button>}
         {canEdit && <button onClick={redo} disabled={!canRedo} title="Redo (Cmd/Ctrl+Shift+Z)" style={dim(canRedo)}><Icon name="redo" size={16} /></button>}
