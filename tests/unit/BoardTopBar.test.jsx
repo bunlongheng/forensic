@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { ReactFlowProvider } from "@xyflow/react";
-import { BoardTopBar, MultiSelectBar } from "../../src/components/BoardTopBar.jsx";
+import { BoardTopBar, MultiSelectBar, BoardActions, ShareActions } from "../../src/components/BoardTopBar.jsx";
 
 afterEach(cleanup);
 
@@ -17,8 +17,11 @@ const TopBar = (props) => (
 
 const base = {
   canEdit: true, title: "Case 1", onTitle: vi.fn(), save: "idle", onBack: vi.fn(),
-  undo: vi.fn(), redo: vi.fn(), canUndo: true, canRedo: false, onFit: vi.fn(), onExport: vi.fn(),
-  onShare: vi.fn(), onReport: vi.fn(), onAddImage: vi.fn(), onAddSticker: vi.fn(), onToggleTheme: vi.fn(), themeName: "light",
+  undo: vi.fn(), redo: vi.fn(), canUndo: true, canRedo: false, onFit: vi.fn(), onFormat: vi.fn(),
+};
+const actions = {
+  canEdit: true, onExport: vi.fn(), onShare: vi.fn(), onReport: vi.fn(), onAddImage: vi.fn(), onAddSticker: vi.fn(),
+  onPickTheme: vi.fn(), themeName: "light",
 };
 
 describe("BoardTopBar", () => {
@@ -51,9 +54,10 @@ describe("BoardTopBar", () => {
     fireEvent.click(screen.getByTitle("Undo (Cmd/Ctrl+Z)"));
     expect(base.undo).toHaveBeenCalled();
     expect(screen.getByTitle("Redo (Cmd/Ctrl+Shift+Z)")).toBeDisabled();
-    fireEvent.click(screen.getByTitle("Copy share link"));
-    expect(base.onShare).toHaveBeenCalled();
-    expect(screen.getByTitle("Toggle theme")).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle("Format"));
+    expect(base.onFormat).toHaveBeenCalled();
+    // Board-wide actions live in the Format panel, not the top bar.
+    expect(screen.queryByTitle("Copy share link")).toBeNull();
   });
 
   it("renders the save pill states", () => {
@@ -77,10 +81,37 @@ describe("BoardTopBar", () => {
     expect(screen.queryByLabelText("Board title")).not.toBeInTheDocument();
     expect(screen.getByText("Case 1")).toBeInTheDocument();
     expect(screen.queryByTitle("Undo (Cmd/Ctrl+Z)")).not.toBeInTheDocument();
-    expect(screen.queryByTitle("Copy share link")).not.toBeInTheDocument();
-    expect(screen.getByTitle("Case report")).toBeInTheDocument(); // viewers can read the report too
     expect(screen.getByTitle("Fit to view")).toBeInTheDocument();
-    expect(screen.getByTitle("Toggle theme")).toBeInTheDocument();
+    expect(screen.getByTitle("Format")).toBeInTheDocument(); // viewers still reach report and theme
+  });
+});
+
+describe("BoardActions", () => {
+  it("the owner gets add, export and a 3-way theme", () => {
+    render(<BoardActions {...actions} />);
+    for (const t of ["Add image", "Add sticker", "Export PNG", "Case report"]) expect(screen.getByTitle(t)).toBeInTheDocument();
+    expect(screen.getByTitle("Board theme")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTitle("White theme"));
+    expect(actions.onPickTheme).toHaveBeenCalledWith("white");
+    fireEvent.click(screen.getByTitle("Dark theme"));
+    expect(actions.onPickTheme).toHaveBeenCalledWith("dark");
+  });
+
+  it("a viewer gets export and theme, but no adding", () => {
+    render(<BoardActions {...actions} canEdit={false} />);
+    expect(screen.queryByTitle("Add image")).toBeNull();
+    expect(screen.getByTitle("Case report")).toBeInTheDocument();
+  });
+});
+
+describe("ShareActions", () => {
+  it("copies the share link, and says to save first when there is no id", () => {
+    const onShare = vi.fn();
+    const { rerender } = render(<ShareActions onShare={onShare} />);
+    fireEvent.click(screen.getByTitle("Copy share link"));
+    expect(onShare).toHaveBeenCalled();
+    rerender(<ShareActions onShare={null} />);
+    expect(screen.queryByTitle("Copy share link")).toBeNull();
   });
 });
 

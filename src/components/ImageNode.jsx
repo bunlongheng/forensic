@@ -1,7 +1,9 @@
-import { memo, useEffect, useRef } from 'react'
-import { NodeResizer, useReactFlow } from '@xyflow/react'
+import { memo, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { NodeResizer, useReactFlow, useStore } from '@xyflow/react'
 import { NodeHandles } from './nodeHandles.jsx'
 import { Pin } from './Pin.jsx'
+import { Icon } from './Icon.jsx'
 import { tornBottom, hash, rng } from '../lib/torn.js'
 import { useInlineEdit } from '../hooks/useInlineEdit.js'
 
@@ -77,11 +79,33 @@ function ImageNode({ id, data, selected }) {
     : 'none'
   const news = style === 'newspaper' ? newsBars(id) : null
   const puz = style === 'puzzle' ? puzzle(id) : null
+  const [zoom, setZoom] = useState(false) // double-click: full-size view
+  const canvasZoom = useStore((st) => st.transform[2]) // Format button keeps one screen size at any zoom
+  useEffect(() => {
+    if (!zoom) return
+    const onKey = (e) => { if (e.key === 'Escape') setZoom(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [zoom])
 
   return (
     <div ref={rootRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
       <NodeResizer isVisible={selected && editable} keepAspectRatio minWidth={90} minHeight={80} lineClassName="line" handleClassName="handle" />
       <NodeHandles />
+      {selected && editable && (
+        <button
+          className="nodrag fx-noexport" title="Format" aria-label="Format"
+          onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('fx-format', { detail: id })) }}
+          style={{
+            position: 'absolute', top: 8, right: 8, zIndex: 2, width: 28, height: 28, display: 'grid', placeItems: 'center',
+            transform: `scale(${1 / canvasZoom})`, transformOrigin: 'top right',
+            borderRadius: 8, cursor: 'pointer', background: 'rgba(255,255,255,.92)', border: '1px solid rgba(0,0,0,.14)',
+            boxShadow: '0 2px 8px rgba(0,0,0,.25)', color: '#16130f',
+          }}
+        >
+          <Icon name="sliders" size={15} />
+        </button>
+      )}
       {data.pin === true && <Pin size={27} color={data.pinColor || '#ff3b30'} />}
       <div style={{
         width: '100%', height: '100%',
@@ -91,7 +115,7 @@ function ImageNode({ id, data, selected }) {
         border: '1px solid rgba(0,0,0,0.14)',
         boxShadow: '0 9px 22px rgba(0,0,0,.34)',
       }}>
-        <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
+        <div onDoubleClick={() => setZoom(true)} style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
           <img
             src={data.src} alt={data.label || 'evidence'} draggable={false}
             style={{ width: '100%', flex: 1, minHeight: 0, objectFit: 'contain', display: 'block', borderRadius: 1, filter: imgFilter }}
@@ -145,6 +169,22 @@ function ImageNode({ id, data, selected }) {
           </div>
         )}
       </div>
+      {zoom && createPortal(
+        <div
+          className="fx-noexport" role="dialog" aria-modal="true" aria-label={data.label || 'Photo'}
+          onClick={() => setZoom(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', display: 'grid', placeItems: 'center', padding: 24,
+            background: 'rgba(10,8,6,.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', cursor: 'zoom-out',
+          }}
+        >
+          <img
+            src={data.src} alt={data.label || 'evidence'}
+            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 6, boxShadow: '0 24px 60px rgba(0,0,0,.5)' }}
+          />
+        </div>,
+        document.body,
+      )}
     </div>
   )
 }

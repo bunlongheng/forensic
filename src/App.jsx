@@ -48,7 +48,7 @@ const isTouchDevice = (() => {
 
 export default function App() {
   // theme is 'light'|'dark' (also React Flow's colorMode); t is the resolved palette.
-  const { theme: themeMode, toggle, t } = useTheme()
+  const { theme: themeMode, toggle, pick, t } = useTheme()
 
   const [view, setView] = useState('gallery') // 'gallery' | 'board' | 'trash'
   const [boards, setBoards] = useState(null) // null = loading, else the array
@@ -267,7 +267,7 @@ export default function App() {
       <>
         <Suspense fallback={<Splash label="Loading board…" />}>
           <Board key={active.id} board={active} canEdit={canEdit} readOnly={readOnly} theme={t} themeName={themeMode}
-            onToggleTheme={toggle} onBack={backToGallery} showToast={showToast}
+            onPickTheme={pick} onBack={backToGallery} showToast={showToast}
             hasPasscode={active.hasPasscode} passcode={active.passcode} onSetPasscode={canEdit ? setPasscode : undefined} />
         </Suspense>
         <UnlockReveal ready={Boolean(active)} />

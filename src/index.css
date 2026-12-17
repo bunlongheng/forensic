@@ -25,19 +25,22 @@
 }
 
 /* Chrome (panels/buttons/gallery) themed via CSS vars; the canvas is themed in JS. */
-[data-theme='dark'] {
-  --bg: #0e1013; --panel: #161a20; --panel-2: #1c212a; --border: #252b34;
-  --text: #e7e9ec; --muted: #8b929c; --accent: #ff4438; --accent-ink: #fff;
+:root[data-theme='dark'] {
+  /* panel (cards, tiles, top bar) sits LIGHTER than panel-2 (the side panel body),
+     the same order as light mode, so tiles read as raised instead of sunk. */
+  --bg: #0b0b0c; --panel: #232327; --panel-2: #151517; --border: #3a3a41;
+  --text: #f1f2f4; --muted: #a8adb6; --pick: #60a5fa; --pick-bg: rgba(96,165,250,.16); --accent: #ff4438; --accent-ink: #fff;
   /* --accent is kept for edges/glow/thread; small filled-button TEXT needs its own,
      darker pair - white on #ff4438 is only 3.42:1. #d92b1f (the light theme's own
      accent) on white gives 4.87:1, so AA-filled buttons reuse it here. */
   --accent-fill: #d92b1f;
   --shadow: 0 18px 50px rgba(0,0,0,0.5); --shadow-sm: 0 2px 10px rgba(0,0,0,0.35);
-  --node-bg: #191d25; --node-border: #2b323d; --node-cap: #cfd4db; --node-cap-bg: rgba(0,0,0,0.58);
+  --node-bg: #17171a; --node-border: #2c2c30; --node-cap: #cfd4db; --node-cap-bg: rgba(0,0,0,0.58);
   --fx-ink: #f2ead8; /* default ink for floating board text - readable on the dark cork */
   color-scheme: dark;
 }
 :root, [data-theme='light'] {
+  --pick: #3b82f6; --pick-bg: rgba(59,130,246,.1); /* selected chip / tile (Mindmaps blue) */
   --bg: #f3f0e8; --panel: #ffffff; --panel-2: #faf8f2; --border: #e6e1d5;
   --text: #1a1d21; --muted: #5f646c; --accent: #d92b1f; --accent-ink: #fff;
   --accent-fill: var(--accent); /* already 4.87:1 with white - no separate pair needed */
@@ -45,6 +48,15 @@
   --node-bg: #ffffff; --node-border: #e2ddce; --node-cap: #eef0f2; --node-cap-bg: rgba(0,0,0,0.5);
   --fx-ink: #111111; /* default ink for floating board text */
   color-scheme: light;
+}
+:root[data-theme='white'] {
+  --pick: #3b82f6; --pick-bg: rgba(59,130,246,.1);
+  --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f8f9fb; --border: #e8eaed;
+  --text: #111827; --muted: #6b7280; --accent: #d92b1f; --accent-ink: #fff;
+  --accent-fill: var(--accent);
+  --shadow: 0 18px 50px rgba(17,24,39,0.12); --shadow-sm: 0 2px 10px rgba(17,24,39,0.08);
+  --node-bg: #ffffff; --node-border: #e2e4e8; --node-cap: #eef0f2; --node-cap-bg: rgba(0,0,0,0.5);
+  --fx-ink: #111111;
 }
 
 body {
@@ -130,14 +142,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   box-shadow: 0 10px 22px rgba(0,0,0,.4) !important;
 }
 
-/* Bottom-left ring summon: nearly invisible at rest so it never competes with
-   the evidence, solid the moment you reach for it. Keyboard focus shows it too. */
-.fx-fab { opacity: .2; transition: opacity .16s ease, transform .16s ease; }
-.fx-fab:hover, .fx-fab:focus-visible { opacity: 1; transform: scale(1.06); }
 
 /* ── Phone view: reclaim every pixel ──────────────────────────────────────────
    Hide the minimap, zoom % and board title (keep just the back button), thin the
-   wooden frame, and pull the toolbar / add-button in tight to the edges. */
+   wooden frame, and pull the toolbar in tight to the edges. */
 @media (max-width: 760px) {
   .fx-mobile-hide { display: none !important; }
   .fx-frame { border-width: 11px !important; }
@@ -146,10 +154,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     top: calc(12px + env(safe-area-inset-top)) !important;
     left: calc(12px + env(safe-area-inset-left)) !important;
     right: calc(12px + env(safe-area-inset-right)) !important;
-  }
-  .fx-fab {
-    left: calc(14px + env(safe-area-inset-left)) !important;
-    bottom: calc(14px + env(safe-area-inset-bottom)) !important;
   }
 }
 
@@ -171,6 +175,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* ── Animations ───────────────────────────────────────────────────────────── */
 @keyframes fx-spin { to { transform: rotate(360deg); } }
+/* Just-added node: a white outline blinks twice. */
+@keyframes fx-blink { 0%, 100% { outline-color: transparent; } 50% { outline-color: #fff; } }
+.react-flow__node.fx-new { outline: 3px solid transparent; outline-offset: 4px; border-radius: 4px; animation: fx-blink .6s ease-in-out 2; }
 @keyframes fx-pop { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
 /* Tool knob: each button flies out from the hub center to its ring spot. --tx/--ty
    are the button's offset from centre, so `from` pulls it back to the middle. */
