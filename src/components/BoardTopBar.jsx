@@ -110,7 +110,7 @@ export function BoardTopBar({
 }
 
 // The Format panel's Board tab: add, export and display, kept out of the top bar.
-export function BoardActions({ canEdit, onExport, onReport, onAddImage, onAddSticker, onPickTheme, themeName }) {
+export function BoardActions({ canEdit, onExport, onAddImage, onAddSticker, onPickTheme, themeName, onDeleteBoard }) {
   return (
     <>
       {canEdit && (
@@ -124,7 +124,6 @@ export function BoardActions({ canEdit, onExport, onReport, onAddImage, onAddSti
       <SBlock title="Export">
         <Tiles>
           <Tile icon="download" label="PNG" title="Export PNG" onClick={onExport} />
-          <Tile icon="report" label="Case report" title="Case report" onClick={onReport} />
         </Tiles>
       </SBlock>
       <SBlock title="Theme">
@@ -141,6 +140,11 @@ export function BoardActions({ canEdit, onExport, onReport, onAddImage, onAddSti
           ))}
         </div>
       </SBlock>
+      {onDeleteBoard && (
+        <SBlock title="Danger">
+          <WideBtn icon="trash" label="Delete board" onClick={onDeleteBoard} danger />
+        </SBlock>
+      )}
     </>
   )
 }

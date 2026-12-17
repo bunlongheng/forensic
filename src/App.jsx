@@ -192,7 +192,7 @@ export default function App() {
 
   // Delete: a board with real work (3+ nodes) goes to Trash first (recoverable);
   // a small/scratch board is removed for good so Trash never fills with junk.
-  function removeBoard(b) {
+  function removeBoard(b, after) {
     // A thumbnailed list row has no nodes array - its size rides in node_count.
     const n = b.node_count ?? b.nodes?.length ?? 0
     const msg = n >= 3
@@ -202,6 +202,7 @@ export default function App() {
     apiDelete(b.id).then((r) => {
       setBoards((bs) => bs.filter((x) => x.id !== b.id))
       showToast(r?.trashed ? 'Moved to Trash' : 'Board deleted')
+      after?.()
     }).catch(() => showToast('Delete failed'))
   }
 
@@ -268,7 +269,8 @@ export default function App() {
         <Suspense fallback={<Splash label="Loading board…" />}>
           <Board key={active.id} board={active} canEdit={canEdit} readOnly={readOnly} theme={t} themeName={themeMode}
             onPickTheme={pick} onBack={backToGallery} showToast={showToast}
-            hasPasscode={active.hasPasscode} passcode={active.passcode} onSetPasscode={canEdit ? setPasscode : undefined} />
+            hasPasscode={active.hasPasscode} passcode={active.passcode} onSetPasscode={canEdit ? setPasscode : undefined}
+            onDeleteBoard={canEdit && active.id ? (nodeCount) => removeBoard({ ...active, node_count: nodeCount }, backToGallery) : undefined} />
         </Suspense>
         <UnlockReveal ready={Boolean(active)} />
         {/* A shared link is someone else's board being read, so it ends the way

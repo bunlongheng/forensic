@@ -36,7 +36,7 @@ beforeAll(() => {
 afterEach(cleanup);
 
 const THEME = {
-  canvas: "#e0cfa6", dot: "#cbb684", accent: "#d92b1f", text: "#1a1d21",
+  canvas: "#e0cfa6", accent: "#d92b1f", text: "#1a1d21",
   muted: "#5f646c", panelBorder: "#e6e1d5", minimapBg: "#fff", minimapNode: "#8a6a3f",
 };
 
@@ -85,7 +85,7 @@ describe("Board", () => {
   it("offers the add tools and the back-to-boards button to an owner", () => {
     const onBack = vi.fn();
     setup({ onBack });
-    expect(screen.getByTitle("Add to board")).toBeInTheDocument();
+    expect(screen.getByLabelText("Open add tools")).toBeInTheDocument();
     fireEvent.click(screen.getByTitle("Back to boards"));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
@@ -100,6 +100,6 @@ describe("Board", () => {
     expect(screen.getByText("NOTHING PINNED HERE YET")).toBeInTheDocument();
     expect(screen.queryByText("DROP EVIDENCE ONTO THE BOARD")).not.toBeInTheDocument();
     // ...and none of the editing chrome.
-    expect(screen.queryByTitle("Add to board")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Open add tools")).not.toBeInTheDocument();
   });
 });

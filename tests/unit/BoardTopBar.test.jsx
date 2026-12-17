@@ -20,7 +20,7 @@ const base = {
   undo: vi.fn(), redo: vi.fn(), canUndo: true, canRedo: false, onFit: vi.fn(), onFormat: vi.fn(),
 };
 const actions = {
-  canEdit: true, onExport: vi.fn(), onShare: vi.fn(), onReport: vi.fn(), onAddImage: vi.fn(), onAddSticker: vi.fn(),
+  canEdit: true, onExport: vi.fn(), onShare: vi.fn(), onAddImage: vi.fn(), onAddSticker: vi.fn(),
   onPickTheme: vi.fn(), themeName: "light",
 };
 
@@ -89,7 +89,8 @@ describe("BoardTopBar", () => {
 describe("BoardActions", () => {
   it("the owner gets add, export and a 3-way theme", () => {
     render(<BoardActions {...actions} />);
-    for (const t of ["Add image", "Add sticker", "Export PNG", "Case report"]) expect(screen.getByTitle(t)).toBeInTheDocument();
+    for (const t of ["Add image", "Add sticker", "Export PNG"]) expect(screen.getByTitle(t)).toBeInTheDocument();
+    expect(screen.queryByTitle("Case report")).toBeNull(); // the report was removed
     expect(screen.getByTitle("Board theme")).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByTitle("White theme"));
     expect(actions.onPickTheme).toHaveBeenCalledWith("white");
@@ -97,10 +98,18 @@ describe("BoardActions", () => {
     expect(actions.onPickTheme).toHaveBeenCalledWith("dark");
   });
 
-  it("a viewer gets export and theme, but no adding", () => {
+  it("a viewer gets export and theme, but no adding and no delete", () => {
     render(<BoardActions {...actions} canEdit={false} />);
     expect(screen.queryByTitle("Add image")).toBeNull();
-    expect(screen.getByTitle("Case report")).toBeInTheDocument();
+    expect(screen.queryByTitle("Delete board")).toBeNull();
+    expect(screen.getByTitle("Export PNG")).toBeInTheDocument();
+  });
+
+  it("the owner can delete the board from the Board tab", () => {
+    const onDeleteBoard = vi.fn();
+    render(<BoardActions {...actions} onDeleteBoard={onDeleteBoard} />);
+    fireEvent.click(screen.getByTitle("Delete board"));
+    expect(onDeleteBoard).toHaveBeenCalled();
   });
 });
 

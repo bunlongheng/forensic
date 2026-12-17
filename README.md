@@ -2,7 +2,7 @@
 
 An infinite, Figma-fast evidence board that lives in the browser.
 
-Pin unlimited images, links, PDFs and notes, zoom without limits, and wire the connections with red threads - like a detective's evidence board, autosaved to Postgres with a local draft for crash safety. 15 evidence types, in-browser OCR, undo history, and a 1-click case report.
+Pin unlimited images, links, PDFs and notes, zoom without limits, and wire the connections with red threads - like a detective's evidence board, autosaved to Postgres with a local draft for crash safety. 15 evidence types, undo history, and 3 themes (white, cork, dark).
 
 **Live:** https://forensic-bheng.vercel.app &middot; [Portfolio](https://bunlongheng.com/projects?name=forensic)
 
@@ -26,8 +26,6 @@ Pin unlimited images, links, PDFs and notes, zoom without limits, and wire the c
 - **Group / ungroup** - wrap a selection in a container so the whole set moves as one; `Cmd/Ctrl+G` toggles group/ungroup.
 - **Align guides** - hold `Cmd/Ctrl` while dragging a node to snap it to nearby edges/centers, with a live guide, and to propose matching a same-type neighbour's size.
 - **15 evidence types** - see the table below. Every node except the auto-height quick note resizes; most take a tint, photos take a caption, and the annotation ring supports lock and send-to-back.
-- **In-browser OCR** - the case report runs tesseract.js over every pinned photo, self-hosted, zero API cost.
-- **Case report** - one click renders the board as a readable report (images, notes, threads), printable to PDF.
 - **Export** - render the whole board as a 2x PNG.
 - **Undo / redo** - 100 steps of durable history, `Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`, or `Cmd/Ctrl+Y`.
 - **Autosave + crash safety** - debounced saves to Postgres, a fast local draft on this device, and a retry the moment the connection returns.
@@ -39,7 +37,7 @@ Pin unlimited images, links, PDFs and notes, zoom without limits, and wire the c
 
 | Type | What it is | Type | What it is |
 |------|------------|------|------------|
-| `image` | Pinned photo, torn edge, optional wrinkle + OCR | `note` | Sticky note with tint |
+| `image` | Pinned photo, torn edge, optional wrinkle; double-click to view full size and pinch-zoom | `note` | Sticky note with tint |
 | `text` | Handwritten text block (Caveat) | `clip` | Paper-clipped quick note (auto height) |
 | `callout` | Speech-bubble emphasis | `stamp` | Slanted or circle ink stamp (APPROVED, SECRET, ...) |
 | `redaction` | Black bar | `crosshair` | Target crosshair |
@@ -100,7 +98,7 @@ Interactive version: [Flows](https://flows-bheng.vercel.app/?id=a290832d-fe84-41
   - `useInlineEdit` - shared inline-edit state behind every text-editable node.
   - `useLineUp` - hold CMD while dragging to snap a node onto a neighbour's edge or height.
   - `useNodeClipboard` - copy/paste a node subgraph (and pasted SVG-as-text) between boards.
-- **`src/components/`** are the node types plus the chrome (top bar, add menu, inspector, report modal).
+- **`src/components/`** are the node types plus the chrome (top bar, add menu, Format panel).
 - **`lib/handlers/`** are the API handlers. `api/*.js` (Vercel) and `serve.mjs` (local / CI) both import them, so there is one source of truth. See [`docs/api.md`](docs/api.md) for the full route table (auth, limits, request/response shapes).
 - The Board chunk is lazy-loaded: sign-in and the gallery never download React Flow or the node types.
 
@@ -128,7 +126,6 @@ A board is `{ title, nodes[], edges[] }` in React Flow shape. Every change is re
 - **Express** prod-like server (`serve.mjs`) that mirrors the **Vercel** serverless functions in `api/`
 - **Postgres** (`pg`) for board persistence, with a tiny idempotent migration runner
 - **Google OAuth** owner sign-in (stateless HMAC session cookie); shared boards stay public to view
-- **tesseract.js** for OCR, vendored under `public/tesseract` so the CSP needs no external host
 - **Vitest** unit tests with a coverage ratchet + **Playwright** e2e against a production build
 - Strict CSP (no `unsafe-eval`/`unsafe-inline` for scripts), HSTS, Permissions-Policy, rate limiting, fail-fast env validation
 

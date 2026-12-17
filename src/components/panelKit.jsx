@@ -66,11 +66,11 @@ export function SwitchRow({ label, value, onChange }) {
 }
 
 // One full-width action, like Mindmaps' "Auto Icons" button.
-export function WideBtn({ icon, label, onClick, title }) {
+export function WideBtn({ icon, label, onClick, title, danger }) {
   return (
     <button onClick={onClick} title={title || label} style={{
       display: 'flex', alignItems: 'center', gap: 8, width: '100%', boxSizing: 'border-box', padding: '9px 12px',
-      borderRadius: 8, border: '1px solid var(--border)', background: 'var(--panel)', color: 'var(--text)',
+      borderRadius: 8, border: `1px solid ${danger ? 'rgba(216,58,46,.45)' : 'var(--border)'}`, background: 'var(--panel)', color: danger ? '#d83a2e' : 'var(--text)',
       cursor: 'pointer', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 500, textAlign: 'left',
     }}>{icon && <Icon name={icon} size={15} />}{label}</button>
   )

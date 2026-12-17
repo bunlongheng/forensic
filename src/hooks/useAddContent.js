@@ -31,7 +31,7 @@ function freeSpot(at, nds) {
   return p
 }
 
-export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fileRef }) {
+export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fabRef, fileRef }) {
   const cursorRef = useRef(null) // last pointer position, screen coords (null until the mouse moves)
 
   // Quiet feedback instead of a toast: 'busy' spins next to the board title while
@@ -235,9 +235,17 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
     )
   }, [openRingAt, wrapRef])
 
+  // The bottom-left summon blooms the ring over itself, so the tools appear
+  // under the thumb that asked for them.
+  const openRingAtFab = useCallback(() => {
+    const r = fabRef.current?.getBoundingClientRect()
+    if (!r) return openRingAtCenter()
+    openRingAt(r.left + r.width / 2, r.top + r.height / 2)
+  }, [openRingAt, openRingAtCenter, fabRef])
+
   return {
     addFiles, addLink, addNodeOfType, centerPos, pastePos, adding,
     onDrop, onDragOver,
-    ring, pickRingTool, closeRing, openRingAtCenter,
+    ring, pickRingTool, closeRing, openRingAtCenter, openRingAtFab,
   }
 }
