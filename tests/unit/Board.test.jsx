@@ -55,7 +55,7 @@ const BOARD = {
 const setup = (over = {}) => render(
   <Board
     board={BOARD} canEdit theme={THEME} themeName="light" readOnly={null}
-    onToggleTheme={vi.fn()} onBack={vi.fn()} showToast={vi.fn()} {...over}
+    onPickTheme={vi.fn()} onBack={vi.fn()} showToast={vi.fn()} {...over}
   />,
 );
 
@@ -85,7 +85,7 @@ describe("Board", () => {
   it("offers the add tools and the back-to-boards button to an owner", () => {
     const onBack = vi.fn();
     setup({ onBack });
-    expect(screen.getByLabelText("Open add tools")).toBeInTheDocument();
+    expect(screen.getByTitle("Add to board")).toBeInTheDocument();
     fireEvent.click(screen.getByTitle("Back to boards"));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
@@ -100,6 +100,6 @@ describe("Board", () => {
     expect(screen.getByText("NOTHING PINNED HERE YET")).toBeInTheDocument();
     expect(screen.queryByText("DROP EVIDENCE ONTO THE BOARD")).not.toBeInTheDocument();
     // ...and none of the editing chrome.
-    expect(screen.queryByLabelText("Open add tools")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Add to board")).not.toBeInTheDocument();
   });
 });

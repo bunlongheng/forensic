@@ -1,6 +1,9 @@
 import { useStore } from '@xyflow/react'
 import { Icon } from './Icon.jsx'
-import { PasscodeControl } from './PasscodeControl.jsx'
+import { PANEL_W } from '../theme.js'
+import { PasscodeSection } from './PasscodeControl.jsx'
+import { SBlock, Tile, Tiles, WideBtn } from './panelKit.jsx'
+import { BLUE } from '../lib/panelStyle.js'
 
 const SAVE_LABEL = {
   saving: 'Saving…', saved: 'Saved', error: 'Offline · safe on this device', idle: '',
@@ -32,17 +35,15 @@ function ZoomPct() {
 }
 
 // The floating chrome over the canvas: title + save pill on the left, the tool
-// cluster on the right. `toolbarRef` is measured by the Board so the inspector
-// lines up with the toolbar's width.
+// cluster and the Format pill on the right. It slides left of the docked panel.
 export function BoardTopBar({
-  canEdit, readOnly, title, onTitle, save, onBack, toolbarRef,
-  undo, redo, canUndo, canRedo, onFit, onExport, onShare, onReport,
-  onAddTool, onAddImage, onAddSticker, onToggleTheme, themeName, hasPasscode, passcode, onSetPasscode,
+  canEdit, readOnly, title, onTitle, save, adding, onBack,
+  undo, redo, canUndo, canRedo, onFit, onAddTool, onFormat, formatOpen,
 }) {
   const saveLabel = SAVE_LABEL[save]
   const dim = (on) => ({ ...iconBtn, opacity: on ? 1 : 0.35, cursor: on ? 'pointer' : 'default' })
   return (
-    <div className="fx-noexport fx-topbar" style={{ position: 'absolute', top: 42, left: 42, right: 42, zIndex: 'var(--z-chrome)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
+    <div className="fx-noexport fx-topbar" style={{ position: 'absolute', top: 42, left: 42, right: formatOpen ? PANEL_W + 14 : 42, zIndex: 'var(--z-chrome)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 10, padding: '4px 8px', boxShadow: 'var(--shadow-sm)', pointerEvents: 'auto' }}>
         <button onClick={onBack} title="Back to boards" style={iconBtn}><Icon name="back" size={16} /></button>
         {canEdit ? (
@@ -60,6 +61,12 @@ export function BoardTopBar({
           />
         ) : (
           <span className="mono fx-mobile-hide" style={{ fontSize: 13, fontWeight: 700, minWidth: 0, maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+        )}
+        {adding === 'busy' && (
+          <span role="status" aria-label="Adding" style={{ width: 13, height: 13, flexShrink: 0, border: '2px solid var(--border)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'fx-spin .8s linear infinite' }} />
+        )}
+        {adding === 'done' && (
+          <svg role="status" aria-label="Added" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2f9e44" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, animation: 'fx-pop .2s ease-out' }}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         )}
         {saveLabel && (
           save === 'unauth' ? (
@@ -81,7 +88,7 @@ export function BoardTopBar({
         </div>
       )}
       <div style={{ flex: 1 }} />
-      <div ref={toolbarRef} style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0, background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 10, padding: '4px 6px', boxShadow: 'var(--shadow-sm)', pointerEvents: 'auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0, background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 10, padding: '4px 6px', boxShadow: 'var(--shadow-sm)', pointerEvents: 'auto' }}>
         {canEdit && (
           <button
             onClick={onAddTool} title="Add to board"
@@ -92,15 +99,67 @@ export function BoardTopBar({
         {canEdit && <button onClick={undo} disabled={!canUndo} title="Undo (Cmd/Ctrl+Z)" style={dim(canUndo)}><Icon name="undo" size={16} /></button>}
         {canEdit && <button onClick={redo} disabled={!canRedo} title="Redo (Cmd/Ctrl+Shift+Z)" style={dim(canRedo)}><Icon name="redo" size={16} /></button>}
         <button onClick={onFit} title="Fit to view" style={iconBtn}><Icon name="fit" size={16} /></button>
-        <button onClick={onExport} title="Export PNG" style={iconBtn}><Icon name="download" size={16} /></button>
-        {onShare && <button onClick={onShare} title="Copy share link" style={iconBtn}><Icon name="share" size={16} /></button>}
-        {onSetPasscode && <PasscodeControl hasPasscode={hasPasscode} passcode={passcode} onSave={onSetPasscode} />}
-        <button onClick={onReport} title="Case report" style={iconBtn}><Icon name="report" size={16} /></button>
-        {canEdit && <button onClick={onAddImage} title="Add image" style={iconBtn}><Icon name="image" size={16} /></button>}
-        {canEdit && <button onClick={onAddSticker} title="Add sticker" style={iconBtn}><Icon name="sticker" size={16} /></button>}
-        <button onClick={onToggleTheme} title="Toggle theme" style={iconBtn}><Icon name={themeName === 'dark' ? 'sun' : 'moon'} size={16} /></button>
       </div>
+      <button onClick={onFormat} title="Format" aria-pressed={Boolean(formatOpen)} style={{
+        display: 'flex', alignItems: 'center', gap: 7, height: 37, padding: '0 14px', flexShrink: 0, borderRadius: 10,
+        background: formatOpen ? 'var(--panel-2)' : 'var(--panel)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)',
+        color: 'var(--text)', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', pointerEvents: 'auto',
+      }}><Icon name="sliders" size={16} />Format</button>
     </div>
+  )
+}
+
+// The Format panel's Board tab: add, export and display, kept out of the top bar.
+export function BoardActions({ canEdit, onExport, onReport, onAddImage, onAddSticker, onPickTheme, themeName }) {
+  return (
+    <>
+      {canEdit && (
+        <SBlock title="Add">
+          <Tiles>
+            <Tile icon="image" label="Image" title="Add image" onClick={onAddImage} />
+            <Tile icon="sticker" label="Sticker" title="Add sticker" onClick={onAddSticker} />
+          </Tiles>
+        </SBlock>
+      )}
+      <SBlock title="Export">
+        <Tiles>
+          <Tile icon="download" label="PNG" title="Export PNG" onClick={onExport} />
+          <Tile icon="report" label="Case report" title="Case report" onClick={onReport} />
+        </Tiles>
+      </SBlock>
+      <SBlock title="Theme">
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
+          {[['white', 'White', '#ffffff'], ['light', 'Board', '#e0cfa6'], ['dark', 'Dark', '#0b0b0c']].map(([k, label, sw]) => (
+            <button key={k} onClick={() => onPickTheme(k)} aria-pressed={themeName === k} title={`${label} theme`} style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '9px 4px 7px', borderRadius: 8, cursor: 'pointer',
+              fontFamily: 'inherit', border: `1.5px solid ${themeName === k ? BLUE : 'var(--border)'}`,
+              background: themeName === k ? 'var(--pick-bg)' : 'var(--panel)',
+            }}>
+              <span style={{ width: 34, height: 22, borderRadius: 5, background: sw, border: '1px solid rgba(128,128,128,.55)' }} />
+              <span style={{ fontSize: 11, fontWeight: themeName === k ? 700 : 500, color: themeName === k ? BLUE : 'var(--text)' }}>{label}</span>
+            </button>
+          ))}
+        </div>
+      </SBlock>
+    </>
+  )
+}
+
+// The Share tab: the public link and its passcode lock.
+export function ShareActions({ onShare, hasPasscode, passcode, onSetPasscode }) {
+  return (
+    <>
+      <SBlock title="Public link">
+        {onShare
+          ? <WideBtn icon="share" label="Copy share link" onClick={onShare} />
+          : <span style={{ fontSize: 12, color: 'var(--muted)' }}>Save the board first to get a link.</span>}
+      </SBlock>
+      {onSetPasscode && (
+        <SBlock title="Lock">
+          <PasscodeSection hasPasscode={hasPasscode} passcode={passcode} onSave={onSetPasscode} />
+        </SBlock>
+      )}
+    </>
   )
 }
 

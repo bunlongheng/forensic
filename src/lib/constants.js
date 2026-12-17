@@ -54,10 +54,6 @@ export const CONTAINER_TINTS = ['#e5231b', '#2f6fed', '#22c55e', '#f5a623', '#a4
 
 // Board.jsx interaction tuning (named here so Board.jsx can adopt them without
 // this file owning any Board.jsx behavior itself).
-// Debounce window after a drop before another drop is accepted.
-export const DROP_DEBOUNCE_MS = 500
-// Window a pane click has to land in a prior one to count as part of a multi-tap.
-export const DOUBLE_TAP_MS = 450
 // Pixel offset a cascade of dropped/pasted items steps by, item to item.
 export const CASCADE_PX = 28
 // Default width for a newly dropped file/image card (height follows aspect ratio).

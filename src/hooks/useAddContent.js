@@ -5,7 +5,7 @@ import { fileToAttachment, parseLink, isStickies, ATTACH_MAX, prettySize } from 
 import { addNode, uid } from '../lib/boardGraph.js'
 import { RING_SAFE } from '../components/CursorTools.jsx'
 import {
-  IMAGE_MAX, CASCADE_PX, DOUBLE_TAP_MS, DROP_DEBOUNCE_MS, FILE_CARD_W,
+  IMAGE_MAX, CASCADE_PX, FILE_CARD_W,
   VIEWPORT_FALLBACK_W, VIEWPORT_FALLBACK_H,
 } from '../lib/constants.js'
 
@@ -31,19 +31,43 @@ function freeSpot(at, nds) {
   return p
 }
 
-export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fabRef, fileRef }) {
+export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fileRef }) {
   const cursorRef = useRef(null) // last pointer position, screen coords (null until the mouse moves)
 
-  const addImageFiles = useCallback(async (files, at) => {
+  // Quiet feedback instead of a toast: 'busy' spins next to the board title while
+  // anything is being added, 'done' shows a check for a moment, then it clears.
+  const [adding, setAdding] = useState(null)
+  const inFlight = useRef(0)
+  const doneTimer = useRef(0)
+  const track = useCallback(async (work) => {
+    inFlight.current++
+    clearTimeout(doneTimer.current)
+    setAdding('busy')
+    try { return await work() } finally {
+      if (--inFlight.current === 0) {
+        setAdding('done')
+        doneTimer.current = setTimeout(() => setAdding(null), 1400)
+      }
+    }
+  }, [])
+  useEffect(() => () => clearTimeout(doneTimer.current), [])
+
+  // A just-added node blinks a white outline twice, then drops the class so it
+  // is never saved with the board.
+  const flash = useCallback((ids) => {
+    if (!ids.length) return
+    setTimeout(() => setNodes((nds) => nds.map((n) => (ids.includes(n.id) ? { ...n, className: undefined } : n))), 1300)
+  }, [setNodes])
+
+  const addImageFiles = useCallback((files, at) => track(async () => {
     const imgs = [...files].filter(isImageFile)
     if (!imgs.length) return
     let i = 0
+    const added = []
     for (const file of imgs) {
       try {
-        // Only an oversized GIF reports progress - it is being re-encoded in a worker.
-        // Each toast call restarts the auto-hide, so the message stays up until done.
-        const onProgress = (p) => showToast(`Shrinking ${file.name}${p.passes > 1 && p.pass > 1 ? ` - pass ${p.pass}` : ''} - ${p.pct}%`)
-        const { src, width, height } = await fileToImage(file, onProgress)
+        // An oversized GIF is re-encoded in a worker; the title spinner covers it.
+        const { src, width, height } = await fileToImage(file)
         // The bytes go to their own row and the node keeps a URL. Inline base64
         // is what put a hard ~4 MB ceiling on a whole board and made every
         // autosave re-send every photo on it.
@@ -58,11 +82,13 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
         } catch { /* keep the data URL; a node's src is just a string */ }
         const w = FILE_CARD_W, h = Math.max(60, Math.round((FILE_CARD_W * height) / width))
         const pos = { x: at.x + i * CASCADE_PX, y: at.y + i * CASCADE_PX }
+        const id = uid('img')
         setNodes((nds) => nds.concat({
-          id: uid('img'), type: 'image', position: pos,
+          id, type: 'image', position: pos, className: 'fx-new',
           style: { width: w, height: h },
           data: { src: stored, editable: true },
         }))
+        added.push(id)
         i++
       } catch (err) {
         showToast(err?.code === 'too-large'
@@ -72,30 +98,31 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
             : 'Could not read an image')
       }
     }
-    if (i) showToast(`Pinned ${i} image${i > 1 ? 's' : ''}`)
-  }, [setNodes, showToast])
+    flash(added)
+  }), [setNodes, showToast, track, flash])
 
   // Everything that is NOT a photo - a PDF, an audio or video file, a document -
   // becomes one exhibit card you click to open. The bytes ride in the board JSON,
   // so an oversized file is refused up front with the reason, not a failed save.
-  const addAttachFiles = useCallback(async (files, at) => {
-    let i = 0
+  const addAttachFiles = useCallback((files, at) => track(async () => {
+    const added = []
     for (const file of files) {
       try {
         const data = await fileToAttachment(file)
+        const id = uid('file')
         setNodes((nds) => nds.concat({
-          id: uid('file'), type: 'file', position: freeSpot(at, nds), style: { width: FILE_CARD_W },
+          id, type: 'file', position: freeSpot(at, nds), style: { width: FILE_CARD_W }, className: 'fx-new',
           data: { ...data, editable: true },
         }))
-        i++
+        added.push(id)
       } catch (err) {
         showToast(err?.code === 'too-large'
           ? `${file.name} is over ${prettySize(ATTACH_MAX)} - pin a link to it instead`
           : `Could not read ${file.name}`)
       }
     }
-    if (i) showToast(`Pinned ${i} file${i > 1 ? 's' : ''}`)
-  }, [setNodes, showToast])
+    flash(added)
+  }), [setNodes, showToast, track, flash])
 
   // One entry point for dropped/pasted/picked files: photos pin as photos,
   // everything else pins as an exhibit card.
@@ -111,10 +138,10 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
   const addLink = useCallback((link, at) => {
     const id = uid('file')
     setNodes((nds) => nds.concat({
-      id, type: 'file', position: freeSpot(at, nds), style: { width: FILE_CARD_W },
+      id, type: 'file', position: freeSpot(at, nds), style: { width: FILE_CARD_W }, className: 'fx-new',
       data: { ...link, editable: true },
     }))
-    showToast('Pinned a link')
+    flash([id])
     // A Stickies note link reads as the note's title in its folder color. The title
     // swaps in only while the card still shows the URL label, so a rename wins.
     if (isStickies(link.url)) {
@@ -127,7 +154,7 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
         } }))))
         .catch(() => {})
     }
-  }, [setNodes, showToast])
+  }, [setNodes, flash])
 
   const addNodeOfType = useCallback((type, at, extra, exact) => setNodes((nds) => addNode(nds, type, at, extra, exact)), [setNodes])
 
@@ -167,37 +194,6 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
 
   const onDragOver = useCallback((e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' }, [])
 
-  // DOUBLE-click/tap empty canvas to drop a note, already open for typing, exactly
-  // where you tapped. Two paths on purpose, both funnelling through dropNote,
-  // which de-dupes so they can never both add:
-  //  - MOUSE: the real dblclick. React Flow runs selectionOnDrag and intermittently
-  //    swallows one of the two pane clicks, so tap-counting alone dropped roughly
-  //    one double-click in three. Listened for on the CAPTURE phase: d3-zoom stops
-  //    the event propagating, so a plain bubbling onDoubleClick never sees it.
-  //  - TOUCH: tap counting, because dblclick and e.detail are both unreliable there.
-  const paneTaps = useRef([])
-  const lastDrop = useRef(-Infinity)
-  const dropNote = useCallback((clientX, clientY, t) => {
-    if (!canEdit || t - lastDrop.current < DROP_DEBOUNCE_MS) return
-    lastDrop.current = t
-    paneTaps.current = []
-    addNodeOfType('clip', screenToFlowPosition({ x: clientX, y: clientY }), { autoEdit: true }, true)
-  }, [canEdit, addNodeOfType, screenToFlowPosition])
-
-  const onPaneClick = useCallback((e) => {
-    if (!canEdit) return
-    const t = e.timeStamp
-    paneTaps.current = paneTaps.current.filter((x) => t - x < DOUBLE_TAP_MS)
-    paneTaps.current.push(t)
-    if (paneTaps.current.length >= 2) dropNote(e.clientX, e.clientY, t)
-  }, [canEdit, dropNote])
-
-  // Only the bare canvas: a dblclick on a node is that node's own business.
-  const onPaneDoubleClick = useCallback((e) => {
-    if (!e.target?.classList?.contains('react-flow__pane')) return
-    dropNote(e.clientX, e.clientY, e.timeStamp)
-  }, [dropNote])
-
   // ─── Tool ring ────────────────────────────────────────────────────────────
   // Opened by the toolbar + or the corner +, never by a held key. The hold-CMD
   // summon was removed: its dwell timer raced CMD-drag line-up and every CMD
@@ -219,7 +215,8 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
     // Do NOT clear `ring` here - the ring plays its own retract and calls
     // onClose when the sweep lands. Nulling it here unmounted it mid-animation.
     if (it.action === 'image' || it.key === 'image') { fileRef.current?.click(); return }
-    addNodeOfType(it.key, at, it.extra, true)
+    // A quick note lands open for typing - it is the old double-click note.
+    addNodeOfType(it.key, at, it.key === 'clip' ? { ...it.extra, autoEdit: true } : it.extra, true)
   }, [ring, screenToFlowPosition, addNodeOfType, fileRef])
 
   // The toolbar's + summons the ring over the middle of the canvas, so the
@@ -237,17 +234,10 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
       (r?.top || 0) + (r?.height || VIEWPORT_FALLBACK_H) / 2,
     )
   }, [openRingAt, wrapRef])
-  // The bottom-left summon blooms the ring over itself, so the tools appear
-  // under the thumb that asked for them.
-  const openRingAtFab = useCallback(() => {
-    const r = fabRef.current?.getBoundingClientRect()
-    if (!r) return openRingAtCenter()
-    openRingAt(r.left + r.width / 2, r.top + r.height / 2)
-  }, [openRingAt, openRingAtCenter, fabRef])
 
   return {
-    addFiles, addLink, addNodeOfType, centerPos, pastePos,
-    onDrop, onDragOver, onPaneClick, onPaneDoubleClick,
-    ring, pickRingTool, closeRing, openRingAtCenter, openRingAtFab,
+    addFiles, addLink, addNodeOfType, centerPos, pastePos, adding,
+    onDrop, onDragOver,
+    ring, pickRingTool, closeRing, openRingAtCenter,
   }
 }

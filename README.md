@@ -52,7 +52,7 @@ Pin unlimited images, links, PDFs and notes, zoom without limits, and wire the c
 
 | Keys | Action |
 |------|--------|
-| Double-click canvas | Drop a quick note, already open for typing |
+| Double-click a photo | Open it full size over a blurred board (Esc closes) |
 | `Cmd/Ctrl+S` | Save now |
 | `Cmd/Ctrl+Z` / `Cmd/Ctrl+Shift+Z` | Undo / redo |
 | `Cmd/Ctrl+C` | Copy the selection - a group brings its children and the wiring between the copied nodes |

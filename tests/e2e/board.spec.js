@@ -71,16 +71,17 @@ test("open a board, drop a note, reload, and see it persist", async ({ page, req
     await expect(nodes).toHaveCount(2);
     await expect(edges).toHaveCount(1);
 
-    // Double-click an empty spot on the pane to drop a clip note, already open
+    // The toolbar + opens the tool ring; Quick note drops a clip already open
     // for typing.
     const pane = page.locator(".react-flow__pane");
-    await pane.dblclick({ position: { x: 700, y: 450 } });
+    await page.getByTitle("Add to board").click();
+    await page.getByRole("menuitem", { name: "Quick note" }).click();
 
     const textarea = page.locator("textarea:focus");
     await textarea.fill("Third clue");
 
-    // Click elsewhere on the pane to blur (commit) the new note.
-    await pane.click({ position: { x: 700, y: 550 } });
+    // Click bare pane at the far left to blur (commit) the new note.
+    await pane.click({ position: { x: 20, y: 400 } });
 
     await expect(nodes).toHaveCount(3);
 
@@ -284,7 +285,7 @@ test("an oversized GIF shows shrinking progress and pins under the cap, still an
       window.dispatchEvent(e);
     }, Buffer.from(bytes).toString("base64"));
 
-    await expect(page.getByText(/Shrinking noise\.gif/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("status", { name: "Adding" })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".react-flow__node-image")).toHaveCount(1, { timeout: 60_000 });
     await expect(page.locator(".react-flow__node-file")).toHaveCount(0);
     // The src is a URL now, so the browser has to fetch it before it has a size.
@@ -313,11 +314,12 @@ test("cut a node on one board and paste it onto a different board", async ({ pag
     await page.goto(`/?id=${from}`);
     await expect(page.locator(".react-flow__pane")).toBeVisible();
     const pane = page.locator(".react-flow__pane");
-    await pane.dblclick({ position: { x: 320, y: 260 } });   // drops a clip note, open for typing
+    await page.getByTitle("Add to board").click();
+    await page.getByRole("menuitem", { name: "Quick note" }).click(); // a clip, open for typing
     const note = page.locator(".react-flow__node-clip");
     await expect(note).toHaveCount(1);
     await page.locator("textarea:focus").fill("moved evidence");
-    await pane.click({ position: { x: 700, y: 520 } });       // blur commits the text
+    await pane.click({ position: { x: 20, y: 400 } });        // blur commits the text
     await note.click();                                       // and select it
     await page.keyboard.press("ControlOrMeta+x");
     await expect(page.getByText(/^Cut 1 item$/)).toBeVisible();
@@ -456,22 +458,18 @@ test("dragging from one node's handle to another wires a real edge", async ({ pa
   }
 });
 
-// The bottom-left summon: one of the two ways into the tool ring, alongside the
-// toolbar + (holding Cmd used to be a third and was removed - its dwell timer
-// raced every other Cmd gesture). Also guards the wax seal, which boards in the
+// The toolbar + is the way into the tool ring (the bottom-left summon was
+// removed, and holding Cmd was removed before it - its dwell timer raced every
+// other Cmd gesture). Also guards the wax seal, which boards in the
 // wild still hold and which briefly lost its renderer.
-test("the bottom-left summon opens the tool ring and drops a wax seal", async ({ page, request }) => {
+test("the toolbar + opens the tool ring and drops a wax seal", async ({ page, request }) => {
   const create = await request.post("/api/boards", { data: { title: TITLE, nodes: [], edges: [] } });
   const id = (await create.json()).id;
 
   try {
     await page.goto(`/?id=${id}`);
-    const fab = page.getByRole("button", { name: "Open add tools" });
+    const fab = page.getByTitle("Add to board");
     await expect(fab).toBeVisible();
-    // A ghost at rest, solid under the pointer.
-    expect(Number(await fab.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.5);
-    await fab.hover();
-    await expect.poll(() => fab.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
 
     // Holding Cmd on bare canvas must do NOTHING now - the dwell summon is gone.
     await page.mouse.move(600, 400);

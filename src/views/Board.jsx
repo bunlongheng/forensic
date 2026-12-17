@@ -7,13 +7,12 @@ import {
 // that sign-in and the gallery never paint a single rule of.
 import '@xyflow/react/dist/style.css'
 import { FloatingEdge } from '../components/FloatingEdge.jsx'
-import { Icon } from '../components/Icon.jsx'
 import { Inspector } from '../components/Inspector.jsx'
 import { Decorations } from '../components/Decorations.jsx'
 import { ReportModal } from '../components/ReportModal.jsx'
 import { CursorTools } from '../components/CursorTools.jsx'
 import { SnapGuides } from '../components/SnapGuides.jsx'
-import { BoardTopBar, MultiSelectBar } from '../components/BoardTopBar.jsx'
+import { BoardTopBar, MultiSelectBar, BoardActions, ShareActions } from '../components/BoardTopBar.jsx'
 import { makeThumbnail } from '../lib/thumbnail.js'
 import { TOOL_ITEMS } from '../lib/tools.js'
 // Every node type - its renderer, defaults, inspector panel and ring entry -
@@ -33,19 +32,26 @@ import { useBoardExport } from '../hooks/useBoardExport.js'
 
 const EDGE_TYPES = { floating: FloatingEdge }
 
-function BoardInner({ board, canEdit, readOnly, theme, themeName, onToggleTheme, onBack, showToast, hasPasscode, passcode, onSetPasscode }) {
+function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, onBack, showToast, hasPasscode, passcode, onSetPasscode }) {
   const [nodes, setNodes, onNodesChange] = useNodesState(withEditable(board.nodes || [], canEdit))
   const [edges, setEdges, onEdgesChange] = useEdgesState(board.edges || [])
   const [title, setTitle] = useState(board.title || 'Untitled Board')
-  const { screenToFlowPosition, flowToScreenPosition, fitView, setViewport, updateNodeData, getViewport } = useReactFlow()
+  const { screenToFlowPosition, flowToScreenPosition, fitView, setViewport, updateNodeData, getViewport, deleteElements } = useReactFlow()
   const [sel, setSel] = useState(null) // { kind:'note'|'image'|'edge', id }
+  // The Format panel (tabs: Item | Board). It opens on its own for a selected
+  // note or line; a photo waits for its own Format button; the toolbar's Format
+  // button toggles it. `hidden` lets that button close an auto-opened panel.
+  const [fmt, setFmt] = useState({ open: false, hidden: false, tab: 'style' })
+  const selIdRef = useRef(null)
+  useEffect(() => {
+    const onFmt = () => setFmt((f) => (f.open && f.tab === 'style' ? { ...f, open: false } : { open: true, hidden: false, tab: 'style' }))
+    window.addEventListener('fx-format', onFmt)
+    return () => window.removeEventListener('fx-format', onFmt)
+  }, [])
   const [multiCount, setMultiCount] = useState(0) // # of selected top-level nodes (for Group)
   const [showReport, setShowReport] = useState(false)
   const wrapRef = useRef(null)
   const fileRef = useRef(null)
-  const fabRef = useRef(null)          // bottom-left ring summon
-  const toolbarRef = useRef(null)
-  const [panelW, setPanelW] = useState(264) // inspector matches the toolbar's width
 
   // CMD/SHIFT drag line-up: the snap guides, the dashed size ghost, and `busy`
   // (a drag or resize in flight), which is what freezes the snapshot below.
@@ -89,27 +95,16 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onToggleTheme,
   const { save, pushThumb } = useBoardPersistence({ board, canEdit, snapshot, restore, fitView, showToast, makeThumb })
   const { undo, redo, canUndo, canRedo } = useUndoRedo({ snapshot, canEdit, restore })
 
-  // Keep the inspector the same width as the top-right toolbar so they line up.
-  useEffect(() => {
-    const el = toolbarRef.current
-    if (!el) return
-    const measure = () => setPanelW(Math.round(el.getBoundingClientRect().width))
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [canEdit])
-
   const fit = useCallback(() => fitView({ padding: 0.2, duration: 400 }), [fitView])
   const closeReport = useCallback(() => setShowReport(false), []) // stable so the modal's focus effect runs once
 
   // Everything that puts something new on the board: drop, paste, the file
-  // picker, dragged links, the tool ring and double-tap-to-note.
+  // picker, dragged links, and the tool ring.
   const {
-    addFiles, addLink, addNodeOfType, centerPos, pastePos,
-    onDrop, onDragOver, onPaneClick, onPaneDoubleClick,
-    ring, pickRingTool, closeRing, openRingAtCenter, openRingAtFab,
-  } = useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fabRef, fileRef })
+    addFiles, addLink, addNodeOfType, centerPos, pastePos, adding,
+    onDrop, onDragOver,
+    ring, pickRingTool, closeRing, openRingAtCenter,
+  } = useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fileRef })
 
   useNodeClipboard({ canEdit, readOnly, nodes, setNodes, edges, setEdges, addFiles, addLink, pastePos, showToast })
 
@@ -143,6 +138,12 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onToggleTheme,
     // Return the SAME reference when unchanged so React bails out - otherwise
     // a fresh object every fire loops against the glow re-render.
     setSel((prev) => (prev?.id === next?.id && prev?.kind === next?.kind ? prev : next))
+    if ((next?.id ?? null) !== selIdRef.current) {
+      selIdRef.current = next?.id ?? null
+      // A new pick shows its own properties when the panel is already open;
+      // otherwise the panel goes back to its default (closed for photos).
+      setFmt((f) => (next ? { open: f.open, hidden: false, tab: 'style' } : (f.open && f.tab === 'board' ? f : { open: false, hidden: false, tab: 'style' })))
+    }
     setMultiCount(ns.filter((n) => !n.parentId).length)
   }, [])
   const connectionLineStyle = useMemo(() => ({ stroke: theme.accent, strokeWidth: 2.4 }), [theme.accent])
@@ -159,9 +160,13 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onToggleTheme,
     onShared: canEdit ? pushThumb : undefined,
   })
 
+  // The item the Format panel edits (editors only), and whether the panel shows.
+  const itemEl = canEdit && sel ? (sel.kind === 'edge' ? edges.find((e) => e.id === sel.id) : nodes.find((n) => n.id === sel.id)) : null
+  const fmtVisible = fmt.open || (Boolean(itemEl) && sel.kind !== 'image' && !fmt.hidden)
+
   return (
     <div ref={wrapRef} style={{ position: 'fixed', inset: 0, background: theme.canvas }}
-      onDrop={onDrop} onDragOver={onDragOver} onDoubleClickCapture={canEdit ? onPaneDoubleClick : undefined}>
+      onDrop={onDrop} onDragOver={onDragOver}>
       {/* Crumpled-paper warp used by images with the Wrinkle option on. */}
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
         <filter id="fx-wrinkle" x="-6%" y="-6%" width="112%" height="112%">
@@ -178,7 +183,6 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onToggleTheme,
         onEdgesChange={canEdit ? onEdgesChange : undefined}
         onConnect={onConnect}
         onSelectionChange={onSelectionChange}
-        onPaneClick={onPaneClick}
         onNodeDrag={canEdit ? onNodeDrag : undefined}
         onNodeDragStart={onDragStart}
         onNodeDragStop={onDragStop}
@@ -242,7 +246,7 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onToggleTheme,
             </div>
             {canEdit ? (
               <>
-                <div style={{ fontSize: 13, marginTop: 6 }}>Drag in images, PDFs, audio or links - paste from the clipboard - or double-click to add a note.</div>
+                <div style={{ fontSize: 13, marginTop: 6 }}>Drag in images, PDFs, audio or links or paste from the clipboard.</div>
                 <div style={{ fontSize: 13, marginTop: 2 }}>Drag from a node's edge to wire connections.</div>
               </>
             ) : (
@@ -252,37 +256,17 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onToggleTheme,
         </div>
       )}
 
-      {/* Bottom-left add menu (text / callout / circle / person / stamp / redact /
+      {/* Add menu (text / callout / circle / person / stamp / redact /
           crosshair / draw / group) */}
       {canEdit && <CursorTools key={ring ? ring.n : "shut"} at={ring} items={TOOL_ITEMS} onPick={pickRingTool} onClose={closeRing} />}
 
-      {/* Bottom-left summon: a ghost until you reach for it, then a real button.
-          The same ring the toolbar + opens, for the times your hand is on the
-          mouse and not the keyboard. */}
-      {canEdit && (
-        <button
-          ref={fabRef} className="fx-noexport fx-fab" onClick={openRingAtFab}
-          aria-label="Open add tools" title="Add to board"
-          style={{
-            position: 'absolute', zIndex: 9,
-            left: 'calc(42px + env(safe-area-inset-left))', bottom: 'calc(42px + env(safe-area-inset-bottom))',
-            width: 46, height: 46, borderRadius: '50%', display: 'grid', placeItems: 'center', cursor: 'pointer',
-            background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)',
-            boxShadow: 'var(--shadow)', padding: 0,
-          }}
-        >
-          <Icon name="plus" size={21} />
-        </button>
-      )}
-
       <BoardTopBar
-        canEdit={canEdit} readOnly={readOnly} title={title} onTitle={setTitle} save={save} onBack={onBack} toolbarRef={toolbarRef}
+        canEdit={canEdit} readOnly={readOnly} title={title} onTitle={setTitle} save={save} adding={adding} onBack={onBack}
         undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo}
-        onFit={fit} onExport={exportPng} onShare={board.id ? share : null} onReport={() => setShowReport(true)}
-        onAddTool={openRingAtCenter}
-        onAddImage={() => fileRef.current?.click()} onAddSticker={() => addNodeOfType('sticker', centerPos())}
-        onToggleTheme={onToggleTheme} themeName={themeName}
-        hasPasscode={hasPasscode} passcode={passcode} onSetPasscode={onSetPasscode}
+        onFit={fit} onAddTool={openRingAtCenter}
+        formatOpen={fmtVisible} onFormat={() => setFmt((f) => (fmtVisible
+          ? { ...f, open: false, hidden: true }
+          : { open: true, hidden: false, tab: itemEl ? 'style' : 'board' }))}
       />
       {canEdit && <input ref={fileRef} type="file" accept="image/*,application/pdf,audio/*,video/*,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.md" multiple hidden
         onChange={(e) => { if (e.target.files?.length) addFiles(e.target.files, centerPos()); e.target.value = '' }} />}
@@ -292,23 +276,30 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onToggleTheme,
       )}
 
       {/* ── Inspector (right panel) ─────────────────────────────────────────── */}
-      {canEdit && sel && (() => {
-        const el = sel.kind === 'edge' ? edges.find((e) => e.id === sel.id) : nodes.find((n) => n.id === sel.id)
-        if (!el) return null
-        return (
-          <Inspector
-            kind={sel.kind} data={el.data || {}} width={panelW}
-            onNode={(patch) => updateNodeData(sel.id, patch)}
-            onEdge={(patch) => setEdges((eds) => eds.map((x) => (x.id === sel.id ? { ...x, data: { ...x.data, ...patch } } : x)))}
-            onArrange={(dir) => arrange(sel.id, dir)}
-            onUngroup={ungroupSelected}
-          />
-        )
-      })()}
+      {fmtVisible && (
+        <Inspector
+          tab={fmt.tab} onTab={(tab) => setFmt((f) => ({ ...f, open: true, tab }))}
+          onClose={() => setFmt((f) => ({ ...f, open: false, hidden: true }))}
+          kind={itemEl ? sel.kind : null} data={itemEl?.data || {}}
+          onNode={(patch) => updateNodeData(sel.id, patch)}
+          onEdge={(patch) => setEdges((eds) => eds.map((x) => (x.id === sel.id ? { ...x, data: { ...x.data, ...patch } } : x)))}
+          onArrange={(dir) => arrange(sel.id, dir)}
+          onUngroup={ungroupSelected}
+          onDelete={() => deleteElements(sel.kind === 'edge' ? { edges: [{ id: sel.id }] } : { nodes: [{ id: sel.id }] })}
+          board={(
+            <BoardActions
+              canEdit={canEdit} onExport={exportPng} onReport={() => setShowReport(true)}
+              onAddImage={() => fileRef.current?.click()} onAddSticker={() => addNodeOfType('sticker', centerPos())}
+              onPickTheme={onPickTheme} themeName={themeName}
+            />
+          )}
+          share={<ShareActions onShare={board.id ? share : null} hasPasscode={hasPasscode} passcode={passcode} onSetPasscode={onSetPasscode} />}
+        />
+      )}
 
       {/* Fixed board frame. Window-anchored, pointer-events off, so the corkboard
           still pans/zooms inside. */}
-      {canEdit && <Decorations />}
+      {canEdit && themeName === 'light' && <Decorations />}
 
       {showReport && <ReportModal title={title} nodes={nodes} edges={edges} onClose={closeReport} />}
     </div>

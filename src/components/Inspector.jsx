@@ -2,6 +2,9 @@ import { openAttachment, KIND_LABEL, prettySize, CARD_COLORS, CARD_ICONS, cardCo
 import { WAX_COLORS, NOTE_TINTS, BRIGHT_TINTS, TEXT_STYLES, INK_COLORS, PIN_COLORS, THREAD_COLORS, PAPER_TYPES, PROFILE_COLORS, CONTAINER_TINTS, STICKER_EMOJIS, STAMP_COLORS, STAMP_LABELS, CROSSHAIR_COLORS } from '../lib/constants.js'
 import { NODE_REGISTRY } from '../lib/nodeRegistry.js'
 import { Icon } from './Icon.jsx'
+import { SBlock, SwitchRow } from './panelKit.jsx'
+import { chip } from '../lib/panelStyle.js'
+import { PANEL_W } from '../theme.js'
 
 // Human names for the hex swatches above, so a screen reader hears "Butter
 // yellow" instead of "Color #fef3c7". Keyed by lowercase hex; falls back to the
@@ -22,11 +25,7 @@ const COLOR_NAMES = {
 const nameFor = (hex) => COLOR_NAMES[hex.toLowerCase()] || hex
 
 function segBtn(active) {
-  return {
-    padding: '6px 15px', fontSize: 12.5, fontWeight: 600, borderRadius: 9, cursor: 'pointer',
-    background: active ? 'var(--accent-fill)' : 'var(--panel-2)',
-    color: active ? 'var(--accent-ink)' : 'var(--text)', border: '1px solid var(--border)',
-  }
+  return { ...chip(active), padding: '6px 12px' }
 }
 
 function Swatch({ color, active, onClick, ring, name }) {
@@ -43,10 +42,9 @@ function Swatch({ color, active, onClick, ring, name }) {
 
 function Row({ label, children }) {
   return (
-    <div style={{ marginTop: 9 }}>
-      <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.01em', color: 'var(--muted)', marginBottom: 5 }}>{label}</div>
+    <SBlock title={label}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>{children}</div>
-    </div>
+    </SBlock>
   )
 }
 
@@ -54,38 +52,19 @@ function Row({ label, children }) {
 // something (person, group, stamp label).
 function TextField({ label, value, onChange, placeholder, maxLength }) {
   return (
-    <div style={{ marginTop: 9 }}>
-      <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.01em', color: 'var(--muted)', marginBottom: 5 }}>{label}</div>
+    <SBlock title={label}>
       <input
         value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} maxLength={maxLength} aria-label={label}
-        style={{ width: '100%', padding: '7px 10px', fontSize: 13, borderRadius: 8, background: 'var(--panel-2)', border: '1px solid var(--border)', color: 'var(--text)', outline: 'none', boxSizing: 'border-box' }}
+        style={{ width: '100%', padding: '7px 10px', fontSize: 13, borderRadius: 8, background: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--text)', outline: 'none', boxSizing: 'border-box' }}
       />
-    </div>
+    </SBlock>
   )
 }
 
 // iOS-style toggle: one aligned row - label on the left, sliding switch on the
 // right - so every option lines up to the same width down the panel.
 function Toggle({ label, value, onChange }) {
-  return (
-    <div style={{ marginTop: 9, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.01em', color: 'var(--muted)' }}>{label}</span>
-      <button
-        role="switch" aria-checked={value} aria-label={label} title={value ? 'On' : 'Off'} onClick={() => onChange(!value)}
-        style={{
-          width: 36, height: 20, borderRadius: 999, border: 'none', cursor: 'pointer', padding: 2, flexShrink: 0,
-          background: value ? 'var(--accent)' : 'var(--panel-2)',
-          boxShadow: value ? 'none' : 'inset 0 0 0 1px var(--border)', transition: 'background .15s ease',
-        }}
-      >
-        <span style={{
-          display: 'block', width: 16, height: 16, borderRadius: '50%', background: '#fff',
-          boxShadow: '0 1px 3px rgba(0,0,0,.35)', transition: 'transform .15s ease',
-          transform: value ? 'translateX(16px)' : 'translateX(0)',
-        }} />
-      </button>
-    </div>
-  )
+  return <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border)' }}><SwitchRow label={label} value={value} onChange={onChange} /></div>
 }
 
 // Pin is opt-in: off by default, add one when you want it, then pick its color.
@@ -232,7 +211,7 @@ function textPanel({ data, onNode }) {
           {BRIGHT_TINTS.map((c) => <Swatch key={c} color={c} active={(data?.color || '#f7f2e6') === c} onClick={() => onNode({ color: c })} />)}
         </Row>
       )}
-      <div style={{ marginTop: 10, fontSize: 12, color: 'var(--muted)' }}>
+      <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--muted)' }}>
         {data?.variant === 'ink'
           ? 'Bare lettering straight on the board - no paper behind it.'
           : 'A scrap ripped off a notepad. Double-click to write.'}
@@ -247,7 +226,7 @@ function calloutPanel({ data, onNode }) {
       <Row label="Paper color">
         {NOTE_TINTS.map((c) => <Swatch key={c} color={c} active={(data?.color || '#fff3bf') === c} onClick={() => onNode({ color: c })} />)}
       </Row>
-      <div style={{ marginTop: 10, fontSize: 12, color: 'var(--muted)' }}>Double-click to shout your headline.</div>
+      <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--muted)' }}>Double-click to shout your headline.</div>
     </>
   )
 }
@@ -259,7 +238,7 @@ function clipPanel({ data, onNode }) {
       <Row label="Paper color">
         {['#fbfaf6', ...NOTE_TINTS].map((c) => <Swatch key={c} color={c} active={(data?.color || '#fbfaf6') === c} onClick={() => onNode({ color: c })} />)}
       </Row>
-      <div style={{ marginTop: 10, fontSize: 12, color: 'var(--muted)' }}>Double-click the paper to write.</div>
+      <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--muted)' }}>Double-click the paper to write.</div>
     </>
   )
 }
@@ -290,7 +269,7 @@ function redactionPanel({ data, onNode }) {
       <Row label="Bar color">
         {['#111111', '#ffffff', '#3a2a1a'].map((c) => <Swatch key={c} color={c} active={(data?.color || '#111111') === c} onClick={() => onNode({ color: c })} />)}
       </Row>
-      <div style={{ marginTop: 10, fontSize: 12, color: 'var(--muted)' }}>Drag a corner to stretch the bar over anything.</div>
+      <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--muted)' }}>Drag a corner to stretch the bar over anything.</div>
     </>
   )
 }
@@ -327,10 +306,10 @@ function filePanel({ data, onNode, pin }) {
         ))}
       </Row>
       </>}
-      <div style={{ marginTop: 10 }}>
+      <div style={{ padding: '10px 12px 0' }}>
         <button onClick={() => openAttachment(data)} style={{ ...segBtn(false), width: '100%', padding: '8px 15px' }}>Open in new tab</button>
       </div>
-      <div style={{ marginTop: 9, fontSize: 12, color: 'var(--muted)', wordBreak: 'break-all' }}>
+      <div style={{ padding: '8px 12px 10px', fontSize: 12, color: 'var(--muted)', wordBreak: 'break-all' }}>
         {data?.url || `${data?.name || ''}${data?.size ? ` - ${prettySize(data.size)}` : ''}`}
       </div>
     </>
@@ -362,27 +341,60 @@ const titleFor = (kind, data) => {
   return NODE_REGISTRY[kind]?.label || 'Item'
 }
 
-// Right-side properties panel for the selected node or edge - matches the toolbar
-// chip styling, sized larger for comfortable editing.
-export function Inspector({ kind, data, onNode, onEdge, onArrange, onUngroup, width = 264 }) {
-  const panel = panelFor(kind)
+// The Format side panel, docked full-height on the right like the Mindmaps one:
+// underline tabs Board | Style | Share, a close X, then collapsible sections.
+// Style edits the selected item; Board and Share come in from the parent.
+const TABS = [['board', 'Board'], ['style', 'Style'], ['share', 'Share']]
 
+export function Inspector({ kind, data, onNode, onEdge, onArrange, onUngroup, onDelete, tab = 'style', onTab, onClose, board, share }) {
+  const panel = kind ? panelFor(kind) : null
+  const shown = tab === 'style' && !kind ? 'board' : tab
   return (
     <div className="fx-noexport" style={{
-      position: 'absolute', top: 96, right: 42, width, zIndex: 'var(--z-chrome)',
-      background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 14,
-      padding: '12px 14px 14px', boxShadow: 'var(--shadow)',
+      position: 'fixed', top: 0, right: 0, bottom: 0, width: PANEL_W, maxWidth: '100vw', zIndex: 'var(--z-chrome)',
+      display: 'flex', flexDirection: 'column', background: 'var(--panel-2)', borderLeft: '1px solid var(--border)',
+      boxShadow: '-2px 0 16px rgba(0,0,0,.08)', paddingTop: 'env(safe-area-inset-top)',
     }}>
-      <div className="mono" style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: '.02em' }}>{titleFor(kind, data)}</div>
+      <div role="tablist" style={{ display: 'flex', alignItems: 'stretch', background: 'var(--panel)', borderBottom: '1px solid var(--border)', padding: '0 4px', flexShrink: 0 }}>
+        {TABS.map(([key, label]) => {
+          const on = shown === key
+          const disabled = key === 'style' && !kind
+          return (
+            <button key={key} role="tab" aria-selected={on} disabled={disabled} onClick={() => onTab?.(key)} style={{
+              flex: 1, height: 42, border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 12.5,
+              fontWeight: on ? 700 : 500, color: on ? 'var(--text)' : 'var(--muted)', opacity: disabled ? 0.55 : 1,
+              borderBottom: `2px solid ${on ? 'var(--text)' : 'transparent'}`, cursor: disabled ? 'default' : 'pointer',
+              transition: 'all .15s',
+            }}>{label}</button>
+          )
+        })}
+        <button onClick={onClose} title="Close panel" aria-label="Close panel" style={{
+          width: 32, border: 'none', background: 'transparent', color: 'var(--muted)', cursor: 'pointer', fontSize: 18, lineHeight: 1,
+        }}>×</button>
+      </div>
 
-      {kind !== 'edge' && onArrange && (
-        <Row label="Arrange">
-          <button onClick={() => onArrange('front')} style={segBtn(false)}>To front</button>
-          <button onClick={() => onArrange('back')} style={segBtn(false)}>To back</button>
-        </Row>
-      )}
-
-      {panel && panel({ data, onNode, onEdge, onUngroup, pin: data?.pinColor || '#ff3b30' })}
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
+        {shown === 'board' && board}
+        {shown === 'share' && share}
+        {shown === 'style' && (<>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px', borderBottom: '1px solid var(--border)' }}>
+            <div className="mono" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.02em' }}>{titleFor(kind, data)}</div>
+            {onDelete && (
+              <button onClick={onDelete} title="Delete" aria-label="Delete" style={{
+                width: 28, height: 28, display: 'grid', placeItems: 'center', borderRadius: 7, cursor: 'pointer',
+                background: 'var(--panel)', border: '1px solid var(--border)', color: '#d83a2e',
+              }}><Icon name="trash" size={15} /></button>
+            )}
+          </div>
+          {kind !== 'edge' && onArrange && (
+            <Row label="Arrange">
+              <button onClick={() => onArrange('front')} style={segBtn(false)}>To front</button>
+              <button onClick={() => onArrange('back')} style={segBtn(false)}>To back</button>
+            </Row>
+          )}
+          {panel && panel({ data, onNode, onEdge, onUngroup, pin: data?.pinColor || '#ff3b30' })}
+        </>)}
+      </div>
     </div>
   )
 }
