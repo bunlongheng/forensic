@@ -15,11 +15,12 @@ const RECT = { left: 0, top: 0, right: 1000, bottom: 800, width: 1000, height: 8
 function setup({ canEdit = true, readOnly = null } = {}) {
   const setNodes = vi.fn(), showToast = vi.fn();
   const click = vi.fn();
+  const fabRef = { current: { getBoundingClientRect: () => ({ left: 40, top: 700, width: 46, height: 46 }) } };
   const wrapRef = { current: { getBoundingClientRect: () => RECT } };
   const fileRef = { current: { click } };
   const screenToFlowPosition = (p) => ({ x: p.x, y: p.y });
   const { result } = renderHook(() => useAddContent({
-    canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fileRef,
+    canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fabRef, fileRef,
   }));
   // Run a setNodes updater against `nds` and hand back the new node list.
   const applied = (nds = [], call = 0) => setNodes.mock.calls[call][0](nds);
@@ -69,6 +70,14 @@ describe("useAddContent", () => {
     expect(result.current.pastePos()).toEqual({ x: 500, y: 400 });
     act(() => { window.dispatchEvent(new MouseEvent("pointermove", { clientX: 120, clientY: 90 })); });
     expect(result.current.pastePos()).toEqual({ x: 120, y: 90 });
+  });
+
+  it("the ring opens over the fab (clamped on-screen)", () => {
+    const { result } = setup();
+    act(() => { result.current.openRingAtFab(); });
+    // The fab sits at (63, 723); RING_SAFE keeps the whole ring in a 1024x768
+    // jsdom window, so the summon point is pulled up to y = 768 - 148.
+    expect(result.current.ring).toMatchObject({ x: 148, y: 620, n: 1 });
   });
 
   it("the ring opens mid-canvas and drops the picked tool on its own spot", () => {

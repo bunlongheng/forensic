@@ -51,7 +51,7 @@
 }
 :root[data-theme='white'] {
   --pick: #3b82f6; --pick-bg: rgba(59,130,246,.1);
-  --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f8f9fb; --border: #e8eaed;
+  --bg: #ffffff; --panel: #ffffff; --panel-2: #f8f9fb; --border: #e8eaed;
   --text: #111827; --muted: #6b7280; --accent: #d92b1f; --accent-ink: #fff;
   --accent-fill: var(--accent);
   --shadow: 0 18px 50px rgba(17,24,39,0.12); --shadow-sm: 0 2px 10px rgba(17,24,39,0.08);
@@ -153,7 +153,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* ── Phone view: reclaim every pixel ──────────────────────────────────────────
    Hide the minimap, zoom % and board title (keep just the back button), thin the
-   wooden frame, and pull the toolbar in tight to the edges. */
+   wooden frame, and pull the toolbar / add-button in tight to the edges. */
+/* Bottom-left ring summon: nearly invisible at rest so it never competes with
+   the evidence, solid the moment you reach for it. Keyboard focus shows it too. */
+.fx-fab { opacity: .2; transition: opacity .16s ease, transform .16s ease; }
+.fx-fab:hover, .fx-fab:focus-visible { opacity: 1; transform: scale(1.06); }
+
 @media (max-width: 760px) {
   .fx-mobile-hide { display: none !important; }
   .fx-frame { border-width: 11px !important; }
@@ -163,21 +168,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     left: calc(12px + env(safe-area-inset-left)) !important;
     right: calc(12px + env(safe-area-inset-right)) !important;
   }
-}
-
-/* ── Print: only the case report should come out of the printer ─────────────
-   Hide the board canvas / chrome. The overlay wraps the panel in the DOM, so it
-   is stripped down to plain flow (not display:none, which would also hide the
-   panel it contains) while the panel itself is freed to grow to full height. */
-@media print {
-  .react-flow, .fx-topbar, .fx-noexport { display: none !important; }
-  .fx-report-overlay {
-    position: static !important; inset: auto !important; background: none !important;
-    padding: 0 !important; display: block !important;
-  }
-  .fx-report-panel {
-    max-height: none !important; overflow: visible !important; width: 100% !important;
-    box-shadow: none !important; border: none !important;
+  .fx-fab {
+    left: calc(14px + env(safe-area-inset-left)) !important;
+    bottom: calc(14px + env(safe-area-inset-bottom)) !important;
   }
 }
 

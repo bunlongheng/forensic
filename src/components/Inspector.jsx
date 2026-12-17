@@ -356,14 +356,14 @@ export function Inspector({ kind, data, onNode, onEdge, onArrange, onUngroup, on
       boxShadow: '-2px 0 16px rgba(0,0,0,.08)', paddingTop: 'env(safe-area-inset-top)',
     }}>
       <div role="tablist" style={{ display: 'flex', alignItems: 'stretch', background: 'var(--panel)', borderBottom: '1px solid var(--border)', padding: '0 4px', flexShrink: 0 }}>
-        {TABS.map(([key, label]) => {
+        {/* Style only exists while something is selected - no dead tab. */}
+        {TABS.filter(([key]) => key !== 'style' || kind).map(([key, label]) => {
           const on = shown === key
-          const disabled = key === 'style' && !kind
           return (
-            <button key={key} role="tab" aria-selected={on} disabled={disabled} onClick={() => onTab?.(key)} style={{
+            <button key={key} role="tab" aria-selected={on} onClick={() => onTab?.(key)} style={{
               flex: 1, height: 42, border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 12.5,
-              fontWeight: on ? 700 : 500, color: on ? 'var(--text)' : 'var(--muted)', opacity: disabled ? 0.55 : 1,
-              borderBottom: `2px solid ${on ? 'var(--text)' : 'transparent'}`, cursor: disabled ? 'default' : 'pointer',
+              fontWeight: on ? 700 : 500, color: on ? 'var(--text)' : 'var(--muted)',
+              borderBottom: `2px solid ${on ? 'var(--text)' : 'transparent'}`, cursor: 'pointer',
               transition: 'all .15s',
             }}>{label}</button>
           )

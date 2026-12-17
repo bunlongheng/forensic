@@ -10,18 +10,13 @@
 // only src/lib file allowed to import components.
 //
 // Per entry:
-//   label      human name - the inspector's heading for the type, and the
-//              fallback headline the case report prints for it
+//   label      human name - the inspector's heading for the type
 //   resizes    true when the node carries a NodeResizer (fixed-size otherwise)
 //   inspector  key of the Inspector panel this type opens (null = no panel)
 //   spec(nds)  default style + data for a NEW node, given the board's current
 //              nodes (a few types cycle a name/colour/emoji off what is already
 //              pinned). Omitted for types that are never created blank - an
 //              image arrives with its own bytes and size.
-//   report     how report.js treats the type. { text: true } means its
-//              data.text is evidence (the report's "notes"). { fields: [...] }
-//              names the data keys carrying its headline, first non-empty one
-//              wins, falling back to `label`.
 //   tool       this type's entry in the add-tool ring, or absent when it is not
 //              offered there. THE KEY ORDER BELOW IS THE RING ORDER.
 
@@ -33,23 +28,23 @@ const count = (nds, t) => nds.filter((n) => n.type === t).length
 
 export const NODE_REGISTRY = {
   clip: {
-    label: 'Clip', resizes: false, inspector: 'clip', report: { text: true },
+    label: 'Clip', resizes: false, inspector: 'clip',
     // No height - a quick note auto-fits the text in it.
     spec: () => ({ style: { width: 210 }, data: { text: '', color: '#fbfaf6', editable: true } }),
     tool: { key: 'clip', icon: 'clip', label: 'Quick note' },
   },
   note: {
-    label: 'Note', resizes: true, inspector: 'note', report: { text: true },
+    label: 'Note', resizes: true, inspector: 'note',
     spec: () => ({ style: { width: 200, height: 140 }, data: { text: '', color: NOTE_TINTS[0], editable: true } }),
     tool: { key: 'note', icon: 'note', label: 'Sticky' },
   },
   text: {
-    label: 'Text', resizes: true, inspector: 'text', report: { text: true },
+    label: 'Text', resizes: true, inspector: 'text',
     spec: () => ({ style: { width: 180, height: 90 }, data: { text: '', editable: true } }),
     tool: { key: 'text', icon: 'text', label: 'Text' },
   },
   callout: {
-    label: 'Callout', resizes: true, inspector: 'callout', report: { text: true },
+    label: 'Callout', resizes: true, inspector: 'callout',
     spec: () => ({ style: { width: 240, height: 120 }, data: { text: 'Important!!!', color: '#fff3bf', editable: true } }),
     tool: { key: 'callout', icon: 'callout', label: 'Callout' },
   },
@@ -59,7 +54,7 @@ export const NODE_REGISTRY = {
     tool: { key: 'annotation', icon: 'circle', label: 'Circle' },
   },
   profile: {
-    label: 'Person', resizes: false, inspector: 'profile', report: { fields: ['name'] },
+    label: 'Person', resizes: false, inspector: 'profile',
     spec: (nds) => {
       const i = count(nds, 'profile')
       return { style: { width: 96, height: 96 }, data: { name: PROFILE_NAMES[i % PROFILE_NAMES.length], color: PROFILE_COLORS[i % PROFILE_COLORS.length], editable: true } }
@@ -72,7 +67,7 @@ export const NODE_REGISTRY = {
     ] },
   },
   stamp: {
-    label: 'Stamp', resizes: true, inspector: 'stamp', report: { fields: ['label'] },
+    label: 'Stamp', resizes: true, inspector: 'stamp',
     spec: () => ({ style: { width: 220, height: 60 }, data: { label: 'APPROVED', color: '#d0342c', editable: true } }),
     tool: { key: 'stamp', icon: 'stamp', label: 'Stamp', choices: STAMP_LABELS.map((l) => ({ label: l, key: 'stamp', extra: { label: l } })) },
   },
@@ -97,7 +92,7 @@ export const NODE_REGISTRY = {
     tool: { key: 'drawing', glyph: '✎', label: 'Draw' },
   },
   container: {
-    label: 'Group', resizes: true, inspector: 'container', report: { fields: ['title'] },
+    label: 'Group', resizes: true, inspector: 'container',
     spec: (nds) => ({ style: { width: 320, height: 240 }, data: { title: 'Section', color: CONTAINER_TINTS[count(nds, 'container') % CONTAINER_TINTS.length], editable: true } }),
     tool: { key: 'container', icon: 'group', label: 'Group' },
   },
@@ -108,9 +103,9 @@ export const NODE_REGISTRY = {
   },
   // An image arrives from a drop/paste/upload with its own bytes and measured
   // size, so it has no blank default - addNode cannot create one.
-  image: { label: 'Photo', resizes: true, inspector: 'image', report: { fields: ['label'] } },
+  image: { label: 'Photo', resizes: true, inspector: 'image' },
   file: {
-    label: 'File', resizes: false, inspector: 'file', report: { fields: ['label', 'name'] },
+    label: 'File', resizes: false, inspector: 'file',
     // No height - an exhibit card fits its own two lines; the caller fills in
     // kind/name/url or src.
     spec: () => ({ style: { width: 240 }, data: { kind: 'link', name: 'Link', editable: true } }),

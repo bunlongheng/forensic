@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ReactFlow, ReactFlowProvider, Background, BackgroundVariant, MiniMap,
+  ReactFlow, ReactFlowProvider, MiniMap,
   useNodesState, useEdgesState, addEdge, useReactFlow,
 } from '@xyflow/react'
 // React Flow's stylesheet rides the LAZY board chunk, not the entry: 15 kB of CSS
 // that sign-in and the gallery never paint a single rule of.
 import '@xyflow/react/dist/style.css'
 import { FloatingEdge } from '../components/FloatingEdge.jsx'
+import { Icon } from '../components/Icon.jsx'
 import { Inspector } from '../components/Inspector.jsx'
 import { Decorations } from '../components/Decorations.jsx'
-import { ReportModal } from '../components/ReportModal.jsx'
 import { CursorTools } from '../components/CursorTools.jsx'
 import { SnapGuides } from '../components/SnapGuides.jsx'
 import { BoardTopBar, MultiSelectBar, BoardActions, ShareActions } from '../components/BoardTopBar.jsx'
@@ -32,7 +32,7 @@ import { useBoardExport } from '../hooks/useBoardExport.js'
 
 const EDGE_TYPES = { floating: FloatingEdge }
 
-function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, onBack, showToast, hasPasscode, passcode, onSetPasscode }) {
+function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, onBack, showToast, hasPasscode, passcode, onSetPasscode, onDeleteBoard }) {
   const [nodes, setNodes, onNodesChange] = useNodesState(withEditable(board.nodes || [], canEdit))
   const [edges, setEdges, onEdgesChange] = useEdgesState(board.edges || [])
   const [title, setTitle] = useState(board.title || 'Untitled Board')
@@ -49,9 +49,9 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
     return () => window.removeEventListener('fx-format', onFmt)
   }, [])
   const [multiCount, setMultiCount] = useState(0) // # of selected top-level nodes (for Group)
-  const [showReport, setShowReport] = useState(false)
   const wrapRef = useRef(null)
   const fileRef = useRef(null)
+  const fabRef = useRef(null)          // bottom-left ring summon
 
   // CMD/SHIFT drag line-up: the snap guides, the dashed size ghost, and `busy`
   // (a drag or resize in flight), which is what freezes the snapshot below.
@@ -96,15 +96,14 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
   const { undo, redo, canUndo, canRedo } = useUndoRedo({ snapshot, canEdit, restore })
 
   const fit = useCallback(() => fitView({ padding: 0.2, duration: 400 }), [fitView])
-  const closeReport = useCallback(() => setShowReport(false), []) // stable so the modal's focus effect runs once
 
   // Everything that puts something new on the board: drop, paste, the file
   // picker, dragged links, and the tool ring.
   const {
     addFiles, addLink, addNodeOfType, centerPos, pastePos, adding,
     onDrop, onDragOver,
-    ring, pickRingTool, closeRing, openRingAtCenter,
-  } = useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fileRef })
+    ring, pickRingTool, closeRing, openRingAtCenter, openRingAtFab,
+  } = useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fabRef, fileRef })
 
   useNodeClipboard({ canEdit, readOnly, nodes, setNodes, edges, setEdges, addFiles, addLink, pastePos, showToast })
 
@@ -206,7 +205,6 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
         proOptions={{ hideAttribution: true }}
       >
         <SnapGuides guides={guides} color={theme.accent} />
-        <Background variant={BackgroundVariant.Dots} gap={26} size={1.6} color={theme.dot} />
         <MiniMap
           className="fx-minimap fx-mobile-hide" pannable zoomable position="bottom-right"
           maskColor={minimap.mask}
@@ -260,6 +258,25 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
           crosshair / draw / group) */}
       {canEdit && <CursorTools key={ring ? ring.n : "shut"} at={ring} items={TOOL_ITEMS} onPick={pickRingTool} onClose={closeRing} />}
 
+      {/* Bottom-left summon: a ghost until you reach for it, then a real button.
+          The same ring the toolbar + opens, for the times your hand is on the
+          mouse and not the keyboard. */}
+      {canEdit && (
+        <button
+          ref={fabRef} className="fx-noexport fx-fab" onClick={openRingAtFab}
+          aria-label="Open add tools" title="Add to board"
+          style={{
+            position: 'absolute', zIndex: 9,
+            left: 'calc(42px + env(safe-area-inset-left))', bottom: 'calc(42px + env(safe-area-inset-bottom))',
+            width: 46, height: 46, borderRadius: '50%', display: 'grid', placeItems: 'center', cursor: 'pointer',
+            background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)',
+            boxShadow: 'var(--shadow)', padding: 0,
+          }}
+        >
+          <Icon name="plus" size={21} />
+        </button>
+      )}
+
       <BoardTopBar
         canEdit={canEdit} readOnly={readOnly} title={title} onTitle={setTitle} save={save} adding={adding} onBack={onBack}
         undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo}
@@ -288,9 +305,10 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
           onDelete={() => deleteElements(sel.kind === 'edge' ? { edges: [{ id: sel.id }] } : { nodes: [{ id: sel.id }] })}
           board={(
             <BoardActions
-              canEdit={canEdit} onExport={exportPng} onReport={() => setShowReport(true)}
+              canEdit={canEdit} onExport={exportPng}
               onAddImage={() => fileRef.current?.click()} onAddSticker={() => addNodeOfType('sticker', centerPos())}
               onPickTheme={onPickTheme} themeName={themeName}
+              onDeleteBoard={onDeleteBoard ? () => onDeleteBoard(nodes.length) : null}
             />
           )}
           share={<ShareActions onShare={board.id ? share : null} hasPasscode={hasPasscode} passcode={passcode} onSetPasscode={onSetPasscode} />}
@@ -301,7 +319,6 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
           still pans/zooms inside. */}
       {canEdit && themeName === 'light' && <Decorations />}
 
-      {showReport && <ReportModal title={title} nodes={nodes} edges={edges} onClose={closeReport} />}
     </div>
   )
 }

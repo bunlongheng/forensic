@@ -74,7 +74,7 @@ test("open a board, drop a note, reload, and see it persist", async ({ page, req
     // The toolbar + opens the tool ring; Quick note drops a clip already open
     // for typing.
     const pane = page.locator(".react-flow__pane");
-    await page.getByTitle("Add to board").click();
+    await page.locator(".fx-topbar").getByTitle("Add to board").click();
     await page.getByRole("menuitem", { name: "Quick note" }).click();
 
     const textarea = page.locator("textarea:focus");
@@ -314,7 +314,7 @@ test("cut a node on one board and paste it onto a different board", async ({ pag
     await page.goto(`/?id=${from}`);
     await expect(page.locator(".react-flow__pane")).toBeVisible();
     const pane = page.locator(".react-flow__pane");
-    await page.getByTitle("Add to board").click();
+    await page.locator(".fx-topbar").getByTitle("Add to board").click();
     await page.getByRole("menuitem", { name: "Quick note" }).click(); // a clip, open for typing
     const note = page.locator(".react-flow__node-clip");
     await expect(note).toHaveCount(1);
@@ -458,18 +458,22 @@ test("dragging from one node's handle to another wires a real edge", async ({ pa
   }
 });
 
-// The toolbar + is the way into the tool ring (the bottom-left summon was
-// removed, and holding Cmd was removed before it - its dwell timer raced every
-// other Cmd gesture). Also guards the wax seal, which boards in the
+// The bottom-left summon: one of the two ways into the tool ring, alongside the
+// toolbar + (holding Cmd used to be a third and was removed - its dwell timer
+// raced every other Cmd gesture). Also guards the wax seal, which boards in the
 // wild still hold and which briefly lost its renderer.
-test("the toolbar + opens the tool ring and drops a wax seal", async ({ page, request }) => {
+test("the bottom-left summon opens the tool ring and drops a wax seal", async ({ page, request }) => {
   const create = await request.post("/api/boards", { data: { title: TITLE, nodes: [], edges: [] } });
   const id = (await create.json()).id;
 
   try {
     await page.goto(`/?id=${id}`);
-    const fab = page.getByTitle("Add to board");
+    const fab = page.getByRole("button", { name: "Open add tools" });
     await expect(fab).toBeVisible();
+    // A ghost at rest, solid under the pointer.
+    expect(Number(await fab.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.5);
+    await fab.hover();
+    await expect.poll(() => fab.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
 
     // Holding Cmd on bare canvas must do NOTHING now - the dwell summon is gone.
     await page.mouse.move(600, 400);

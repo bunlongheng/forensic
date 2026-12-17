@@ -67,7 +67,7 @@ test("a signed-out ?id= link says READ-ONLY and refuses a paste out loud", async
     const signIn = page.getByRole("link", { name: "SIGN IN TO EDIT" });
     await expect(signIn).toHaveAttribute("href", "/api/auth/login");
     // The edit chrome is gone, so there is nothing to click that quietly fails.
-    await expect(page.getByTitle("Add to board")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Open add tools" })).toHaveCount(0);
 
     // A paste carrying real evidence gets an answer instead of silence.
     await page.evaluate(() => {

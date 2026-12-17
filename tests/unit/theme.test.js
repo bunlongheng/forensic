@@ -22,9 +22,11 @@ describe("THEMES", () => {
 });
 
 describe("useTheme", () => {
-  it("toggling flips document data-theme between dark and light", () => {
+  it("starts white, toggling flips data-theme white <-> dark, and pick sets any theme", () => {
+    localStorage.removeItem("forensic-theme");
     const { result } = renderHook(() => useTheme());
     const first = result.current.theme;
+    expect(first).toBe("white");
     expect(document.documentElement.getAttribute("data-theme")).toBe(first);
 
     act(() => {
@@ -34,6 +36,11 @@ describe("useTheme", () => {
     const second = result.current.theme;
     expect(second).not.toBe(first);
     expect(document.documentElement.getAttribute("data-theme")).toBe(second);
+    expect(second).toBe("dark");
     expect(result.current.t).toBe(THEMES[second]);
+    act(() => { result.current.toggle(); });
+    expect(result.current.theme).toBe("white");
+    act(() => { result.current.pick("light"); });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
   });
 });
