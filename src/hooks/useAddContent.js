@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fileToImage, isImageFile } from '../lib/image.js'
 import { uploadImage } from '../lib/api.js'
 import { fileToAttachment, parseLink, isStickies, ATTACH_MAX, prettySize } from '../lib/attach.js'
 import { addNode, uid } from '../lib/boardGraph.js'
 import { RING_SAFE } from '../components/CursorTools.jsx'
+import { TOOL_ITEMS } from '../lib/tools.js'
 import {
   IMAGE_MAX, CASCADE_PX, FILE_CARD_W,
   VIEWPORT_FALLBACK_W, VIEWPORT_FALLBACK_H,
@@ -30,6 +31,12 @@ function freeSpot(at, nds) {
   }
   return p
 }
+
+// The top bar's favourite tools: the most-used QUICK_COUNT, counted per device.
+const USES_KEY = 'forensic-tool-uses'
+const QUICK_COUNT = 4
+const QUICK_DEFAULT = ['clip', 'note', 'text', 'image']
+const PHOTO_TOOL = { key: 'image', icon: 'image', label: 'Photo', action: 'image' }
 
 export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fabRef, fileRef }) {
   const cursorRef = useRef(null) // last pointer position, screen coords (null until the mouse moves)
@@ -210,14 +217,34 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
   }, [canEdit])
 
   // Drop the picked tool on the exact spot the ring's crosshair marked.
+  // How often each tool is used on this device, so the top bar can offer the
+  // favourites. Until there is history it falls back to QUICK_DEFAULT order.
+  const [uses, setUses] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(USES_KEY)) || {} } catch { return {} }
+  })
+  useEffect(() => { try { localStorage.setItem(USES_KEY, JSON.stringify(uses)) } catch { /* private mode */ } }, [uses])
+  const quickTools = useMemo(() => {
+    const rank = (k) => { const i = QUICK_DEFAULT.indexOf(k); return i < 0 ? 99 : i }
+    return [PHOTO_TOOL, ...TOOL_ITEMS]
+      .map((t, i) => ({ t, i }))
+      .sort((a, b) => (uses[b.t.key] || 0) - (uses[a.t.key] || 0) || rank(a.t.key) - rank(b.t.key) || a.i - b.i)
+      .slice(0, QUICK_COUNT).map((x) => x.t)
+  }, [uses])
+
+  // One way to place a tool, from the ring or the top bar. A quick note lands
+  // open for typing (it is the old double-click note); Photo opens the picker.
+  const placeTool = useCallback((it, at) => {
+    setUses((u) => ({ ...u, [it.key]: (u[it.key] || 0) + 1 }))
+    if (it.action === 'image' || it.key === 'image') { fileRef.current?.click(); return }
+    addNodeOfType(it.key, at, it.key === 'clip' ? { ...it.extra, autoEdit: true } : it.extra, true)
+  }, [addNodeOfType, fileRef])
+
   const pickRingTool = useCallback((it) => {
-    const at = screenToFlowPosition(ring)
     // Do NOT clear `ring` here - the ring plays its own retract and calls
     // onClose when the sweep lands. Nulling it here unmounted it mid-animation.
-    if (it.action === 'image' || it.key === 'image') { fileRef.current?.click(); return }
-    // A quick note lands open for typing - it is the old double-click note.
-    addNodeOfType(it.key, at, it.key === 'clip' ? { ...it.extra, autoEdit: true } : it.extra, true)
-  }, [ring, screenToFlowPosition, addNodeOfType, fileRef])
+    placeTool(it, screenToFlowPosition(ring))
+  }, [ring, screenToFlowPosition, placeTool])
+  const pickQuickTool = useCallback((it) => placeTool(it, centerPos()), [placeTool, centerPos])
 
   // The toolbar's + summons the ring over the middle of the canvas, so the
   // pointer path is short and there is only ever ONE tool UI to learn.
@@ -246,6 +273,6 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
   return {
     addFiles, addLink, addNodeOfType, centerPos, pastePos, adding,
     onDrop, onDragOver,
-    ring, pickRingTool, closeRing, openRingAtCenter, openRingAtFab,
+    ring, pickRingTool, closeRing, openRingAtCenter, openRingAtFab, quickTools, pickQuickTool,
   }
 }

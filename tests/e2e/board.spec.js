@@ -71,11 +71,10 @@ test("open a board, drop a note, reload, and see it persist", async ({ page, req
     await expect(nodes).toHaveCount(2);
     await expect(edges).toHaveCount(1);
 
-    // The toolbar + opens the tool ring; Quick note drops a clip already open
-    // for typing.
+    // Quick note is one of the top bar's favourite tools; it drops a clip
+    // already open for typing.
     const pane = page.locator(".react-flow__pane");
-    await page.locator(".fx-topbar").getByTitle("Add to board").click();
-    await page.getByRole("menuitem", { name: "Quick note" }).click();
+    await page.locator(".fx-topbar").getByTitle("Quick note").click();
 
     const textarea = page.locator("textarea:focus");
     await textarea.fill("Third clue");
@@ -314,8 +313,7 @@ test("cut a node on one board and paste it onto a different board", async ({ pag
     await page.goto(`/?id=${from}`);
     await expect(page.locator(".react-flow__pane")).toBeVisible();
     const pane = page.locator(".react-flow__pane");
-    await page.locator(".fx-topbar").getByTitle("Add to board").click();
-    await page.getByRole("menuitem", { name: "Quick note" }).click(); // a clip, open for typing
+    await page.locator(".fx-topbar").getByTitle("Quick note").click(); // a clip, open for typing
     const note = page.locator(".react-flow__node-clip");
     await expect(note).toHaveCount(1);
     await page.locator("textarea:focus").fill("moved evidence");

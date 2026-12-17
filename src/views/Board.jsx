@@ -102,7 +102,7 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
   const {
     addFiles, addLink, addNodeOfType, centerPos, pastePos, adding,
     onDrop, onDragOver,
-    ring, pickRingTool, closeRing, openRingAtCenter, openRingAtFab,
+    ring, pickRingTool, closeRing, openRingAtFab, quickTools, pickQuickTool,
   } = useAddContent({ canEdit, readOnly, setNodes, showToast, screenToFlowPosition, wrapRef, fabRef, fileRef })
 
   useNodeClipboard({ canEdit, readOnly, nodes, setNodes, edges, setEdges, addFiles, addLink, pastePos, showToast })
@@ -280,7 +280,7 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
       <BoardTopBar
         canEdit={canEdit} readOnly={readOnly} title={title} onTitle={setTitle} save={save} adding={adding} onBack={onBack}
         undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo}
-        onFit={fit} onAddTool={openRingAtCenter}
+        onFit={fit} quickTools={canEdit ? quickTools : []} onQuickTool={pickQuickTool}
         formatOpen={fmtVisible} onFormat={() => setFmt((f) => (fmtVisible
           ? { ...f, open: false, hidden: true }
           : { open: true, hidden: false, tab: itemEl ? 'style' : 'board' }))}
