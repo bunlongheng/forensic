@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { NodeResizer, useReactFlow, useStore } from '@xyflow/react'
 import { NodeHandles } from './nodeHandles.jsx'
@@ -81,12 +81,6 @@ function ImageNode({ id, data, selected }) {
   const puz = style === 'puzzle' ? puzzle(id) : null
   const [zoom, setZoom] = useState(false) // double-click: full-size view
   const canvasZoom = useStore((st) => st.transform[2]) // Format button keeps one screen size at any zoom
-  useEffect(() => {
-    if (!zoom) return
-    const onKey = (e) => { if (e.key === 'Escape') setZoom(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [zoom])
 
   return (
     <div ref={rootRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -169,21 +163,106 @@ function ImageNode({ id, data, selected }) {
           </div>
         )}
       </div>
-      {zoom && createPortal(
-        <div
-          className="fx-noexport" role="dialog" aria-modal="true" aria-label={data.label || 'Photo'}
-          onClick={() => setZoom(false)}
-          style={{
-            position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', display: 'grid', placeItems: 'center', padding: 24,
-            background: 'rgba(10,8,6,.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', cursor: 'zoom-out',
-          }}
-        >
-          <img
-            src={data.src} alt={data.label || 'evidence'}
-            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 6, boxShadow: '0 24px 60px rgba(0,0,0,.5)' }}
-          />
-        </div>,
-        document.body,
+      {zoom && createPortal(<Lightbox src={data.src} label={data.label} onClose={() => setZoom(false)} />, document.body)}
+    </div>
+  )
+}
+
+// Full-size view over a blurred board. Starts fitted to the window; pinch (or
+// Ctrl + wheel) zooms toward the cursor, 2-finger scroll or drag pans,
+// double-click flips 1x / 2.5x, + - 0 on the keyboard, Esc or a click outside
+// at 1x closes.
+const MIN_Z = 1, MAX_Z = 8
+function Lightbox({ src, label, onClose }) {
+  const [view, setView] = useState({ z: 1, x: 0, y: 0 })
+  const boxRef = useRef(null)
+  const imgRef = useRef(null)
+  const drag = useRef(null)
+  const [dragging, setDragging] = useState(false)
+  // Zoom by `f` keeping the screen point (cx, cy) - relative to the centre - still.
+  const zoomAt = useCallback((f, cx = 0, cy = 0) => setView((v) => {
+    const z = Math.min(MAX_Z, Math.max(MIN_Z, v.z * f))
+    if (z === MIN_Z) return { z, x: 0, y: 0 }
+    const k = z / v.z
+    return { z, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k }
+  }), [])
+  useEffect(() => {
+    const el = boxRef.current
+    const fromCentre = (e) => {
+      const r = el.getBoundingClientRect()
+      return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]
+    }
+    // Non-passive, so a pinch zooms the photo instead of the whole page.
+    const onWheel = (e) => {
+      e.preventDefault()
+      if (e.ctrlKey) zoomAt(Math.exp(-e.deltaY * 0.01), ...fromCentre(e))
+      else setView((v) => (v.z === 1 ? v : { ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }))
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+      else if (e.key === '+' || e.key === '=') zoomAt(1.25)
+      else if (e.key === '-') zoomAt(0.8)
+      else if (e.key === '0') setView({ z: 1, x: 0, y: 0 })
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('keydown', onKey)
+    return () => { el.removeEventListener('wheel', onWheel); window.removeEventListener('keydown', onKey) }
+  }, [zoomAt, onClose])
+
+  const onPointerDown = (e) => {
+    drag.current = { x: e.clientX, y: e.clientY, moved: false }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+  const onPointerMove = (e) => {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.x, dy = e.clientY - d.y
+    if (!d.moved && Math.hypot(dx, dy) < 4) return
+    if (!d.moved) setDragging(true)
+    d.moved = true
+    d.x = e.clientX; d.y = e.clientY
+    setView((v) => (v.z === 1 ? v : { ...v, x: v.x + dx, y: v.y + dy }))
+  }
+  const onPointerUp = (e) => {
+    const d = drag.current
+    drag.current = null
+    setDragging(false)
+    // A plain click OFF the photo at 1x closes; a drag, a zoomed view or a click on
+    // the photo (half of a double-click zoom) never does. `d` is null for the
+    // release of the double-click that opened the view.
+    const r = imgRef.current?.getBoundingClientRect()
+    const onPhoto = r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+    if (d && !d.moved && view.z === 1 && !onPhoto) onClose()
+  }
+  const onDoubleClick = (e) => {
+    const r = boxRef.current.getBoundingClientRect()
+    if (view.z > 1) setView({ z: 1, x: 0, y: 0 })
+    else zoomAt(2.5, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2)
+  }
+
+  return (
+    <div
+      ref={boxRef} className="fx-noexport" role="dialog" aria-modal="true" aria-label={label || 'Photo'}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onDoubleClick={onDoubleClick}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', display: 'grid', placeItems: 'center', padding: 24,
+        overflow: 'hidden', touchAction: 'none', userSelect: 'none',
+        background: 'rgba(10,8,6,.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
+        cursor: view.z > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-out',
+      }}
+    >
+      <img
+        ref={imgRef} src={src} alt={label || 'evidence'} draggable={false}
+        style={{
+          maxWidth: 'calc(100vw - 48px)', maxHeight: 'calc(100dvh - 48px)', width: 'auto', height: 'auto', objectFit: 'contain',
+          borderRadius: 6, boxShadow: '0 24px 60px rgba(0,0,0,.5)', pointerEvents: 'none',
+          transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`, transition: dragging ? 'none' : 'transform .08s ease-out',
+        }}
+      />
+      {view.z > 1 && (
+        <div className="mono" style={{ position: 'fixed', bottom: 18, left: '50%', transform: 'translateX(-50%)', padding: '4px 10px', borderRadius: 999, background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: 12 }}>
+          {Math.round(view.z * 100)}% - 0 to reset
+        </div>
       )}
     </div>
   )
