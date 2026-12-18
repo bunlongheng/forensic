@@ -14,7 +14,6 @@ function RedactionNode({ data, selected }) {
       <div style={{
         width: '100%', height: '100%', background: color, borderRadius: 2,
         backgroundImage: 'linear-gradient(90deg, rgba(255,255,255,0.06), rgba(0,0,0,0.10) 45%, rgba(255,255,255,0.05))',
-        boxShadow: '0 1px 3px rgba(0,0,0,.35)',
       }} />
     </div>
   )

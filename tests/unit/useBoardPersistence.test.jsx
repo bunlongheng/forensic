@@ -203,6 +203,6 @@ describe("useBoardPersistence", () => {
   it("frames the whole board on open, every time", async () => {
     const { fitView } = setup();
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    expect(fitView).toHaveBeenCalledWith({ padding: 0.18, duration: 0 });
+    expect(fitView).toHaveBeenCalledWith({ padding: 0.04, duration: 0 });
   });
 });

@@ -371,11 +371,11 @@ export function styleEdges(edges, sel, accent) {
       style: {
         ...e.style, stroke, opacity: 1, // solid at all times
         strokeWidth: lit ? 4.6 : 2.7,
-        // Lit: a bright double glow so a traced connection reads unmistakably. Idle:
-        // a soft cast shadow so the thread looks like a physical string on the board.
+        // Lit: a bright double glow so a traced connection reads unmistakably.
+        // Idle: flat, no cast shadow.
         filter: lit
           ? `drop-shadow(0 0 9px ${stroke}) drop-shadow(0 0 4px ${stroke}) brightness(1.12)`
-          : 'drop-shadow(0.5px 1.6px 1px rgba(0,0,0,0.42))',
+          : 'none',
       },
     }
   })

@@ -6,7 +6,7 @@ import { addNode, uid } from '../lib/boardGraph.js'
 import { RING_SAFE } from '../components/CursorTools.jsx'
 import { TOOL_ITEMS } from '../lib/tools.js'
 import {
-  IMAGE_MAX, CASCADE_PX, FILE_CARD_W,
+  IMAGE_MAX, CASCADE_PX, FILE_CARD_W, PHOTO_MAX_W,
   VIEWPORT_FALLBACK_W, VIEWPORT_FALLBACK_H,
 } from '../lib/constants.js'
 
@@ -87,7 +87,8 @@ export function useAddContent({ canEdit, readOnly, setNodes, showToast, screenTo
           const up = await uploadImage(src)
           if (up?.url) stored = up.url
         } catch { /* keep the data URL; a node's src is just a string */ }
-        const w = FILE_CARD_W, h = Math.max(60, Math.round((FILE_CARD_W * height) / width))
+        const w = Math.round(Math.min(PHOTO_MAX_W, Math.max(FILE_CARD_W, width / (window.devicePixelRatio || 1))))
+        const h = Math.max(60, Math.round((w * height) / width))
         const pos = { x: at.x + i * CASCADE_PX, y: at.y + i * CASCADE_PX }
         const id = uid('img')
         setNodes((nds) => nds.concat({

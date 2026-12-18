@@ -17,7 +17,7 @@ export function SnapGuides({ guides = [], color }) {
           className="fx-noexport fx-snap-guide"
           style={{
             position: 'absolute', pointerEvents: 'none', zIndex: 5,
-            background: color, boxShadow: `0 0 6px ${color}`,
+            background: color,
             ...(g.axis === 'x'
               ? { left: g.at, top: g.from - PAD, width: 1.5, height: g.to - g.from + PAD * 2 }
               : { left: g.from - PAD, top: g.at, height: 1.5, width: g.to - g.from + PAD * 2 }),

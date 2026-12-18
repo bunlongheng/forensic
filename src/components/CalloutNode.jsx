@@ -13,7 +13,6 @@ function Tape({ side }) {
       position: 'absolute', top: -9, [left ? 'left' : 'right']: -8,
       width: 58, height: 22, background: 'rgba(255,255,255,0.8)',
       transform: `rotate(${left ? -26 : 26}deg)`,
-      boxShadow: '0 1px 4px rgba(0,0,0,.22)',
       borderLeft: '1px solid rgba(0,0,0,0.04)', borderRight: '1px solid rgba(0,0,0,0.04)',
       backdropFilter: 'saturate(0.9)',
     }} />
@@ -41,7 +40,6 @@ function CalloutNode({ id, data, selected }) {
         style={{
           width: '100%', height: '100%', background: bg, borderRadius: 4, display: 'grid', placeItems: 'center',
           padding: '18px 20px 16px', overflow: 'hidden',
-          boxShadow: '0 9px 22px rgba(0,0,0,.34)',
         }}
       >
         {editing ? (
