@@ -202,6 +202,28 @@ export function cloneSubgraph(nodes, edges = [], at = null) {
 }
 
 // Send a node to the very front or back by bumping its zIndex past all others.
+// Scale the whole board so its widest photo is `maxW` wide. Every position and
+// every photo/group size grows by the same factor, so the layout keeps its shape
+// and nothing overlaps; notes keep their size and just spread out. Never shrinks.
+export function enlargePhotos(nds, maxW) {
+  const wOf = (n) => n.width ?? n.measured?.width ?? n.style?.width
+  const widest = Math.max(0, ...nds.filter((n) => n.type === 'image').map((n) => wOf(n) || 0))
+  if (!widest || widest >= maxW) return nds
+  const k = maxW / widest
+  return nds.map((n) => {
+    const out = { ...n, position: { x: Math.round(n.position.x * k), y: Math.round(n.position.y * k) } }
+    if (n.type === 'image' || n.type === 'container') {
+      const w = wOf(n), h = n.height ?? n.measured?.height ?? n.style?.height
+      const style = { ...n.style }
+      if (w != null) style.width = Math.round(w * k)
+      if (h != null) style.height = Math.round(h * k)
+      out.style = style
+      delete out.width; delete out.height
+    }
+    return out
+  })
+}
+
 export function arrangeZ(nds, nodeId, dir) {
   const zs = nds.map((n) => n.zIndex ?? 0)
   const z = dir === 'front' ? Math.max(0, ...zs) + 1 : Math.min(0, ...zs) - 1
