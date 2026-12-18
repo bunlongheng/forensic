@@ -18,9 +18,10 @@ import { TOOL_ITEMS } from '../lib/tools.js'
 // Every node type - its renderer, defaults, inspector panel and ring entry -
 // is declared once in the registry; this view just reads the renderer map off it.
 import { NODE_TYPES } from '../lib/nodeTypes.js'
+import { PHOTO_MAX_W } from '../lib/constants.js'
 import {
   withEditable, boardSnapshot, arrangeZ,
-  groupNodes, ungroupNodes, threadPairs, addThreads, styleNodes, styleEdges,
+  groupNodes, ungroupNodes, enlargePhotos, threadPairs, addThreads, styleNodes, styleEdges,
 } from '../lib/boardGraph.js'
 import { useBoardPersistence } from '../hooks/useBoardPersistence.js'
 import { useUndoRedo } from '../hooks/useUndoRedo.js'
@@ -116,6 +117,11 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
 
   const arrange = useCallback((nodeId, dir) => setNodes((nds) => arrangeZ(nds, nodeId, dir)), [setNodes])
   const groupSelected = useCallback(() => setNodes(groupNodes), [setNodes])
+  const hasPhotos = nodes.some((n) => n.type === 'image')
+  const enlarge = useCallback(() => {
+    setNodes((nds) => enlargePhotos(nds, PHOTO_MAX_W))
+    requestAnimationFrame(() => requestAnimationFrame(() => fit()))
+  }, [setNodes, fit])
   const ungroupSelected = useCallback(() => setNodes(ungroupNodes), [setNodes])
 
   // Auto-thread the selected assets: 'chain' (nearest-neighbour path) or 'fan' (hub -> rest).
@@ -308,6 +314,7 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
               onAddImage={() => fileRef.current?.click()} onAddSticker={() => addNodeOfType('sticker', centerPos())}
               onPickTheme={onPickTheme} themeName={themeName}
               onDeleteBoard={onDeleteBoard ? () => onDeleteBoard(nodes.length) : null}
+              onEnlargePhotos={canEdit && hasPhotos ? enlarge : null}
             />
           )}
           share={<ShareActions onShare={board.id ? share : null} hasPasscode={hasPasscode} passcode={passcode} onSetPasscode={onSetPasscode} />}

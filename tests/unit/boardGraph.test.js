@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { CROSSHAIR_COLORS, THREAD_COLORS } from "../../src/lib/constants.js";
 import {
+  enlargePhotos,
   sanitizeNodes, sanitizeEdges, withEditable, boardSnapshot, uid, nodeW, nodeH,
   newNodeSpec, addNode, duplicateNode, arrangeZ, groupNodes, ungroupNodes,
   threadPairs, addThreads, snapToConnected, matchHeightHint, styleNodes, styleEdges,
@@ -319,3 +320,21 @@ describe("CROSSHAIR_COLORS", () => {
     expect(new Set(CROSSHAIR_COLORS).size).toBe(CROSSHAIR_COLORS.length);
   });
 });
+
+describe('enlargePhotos', () => {
+  const nds = [
+    { id: 'a', type: 'image', position: { x: 0, y: 0 }, style: { width: 240, height: 150 } },
+    { id: 'b', type: 'image', position: { x: 260, y: 10 }, style: { width: 200, height: 100 } },
+    { id: 'n', type: 'note', position: { x: 520, y: 0 }, style: { width: 180 } },
+  ]
+  it('scales so the widest photo hits the target, keeping the layout shape', () => {
+    const out = enlargePhotos(nds, 480)
+    expect(out[0].style).toEqual({ width: 480, height: 300 })
+    expect(out[1]).toMatchObject({ position: { x: 520, y: 20 }, style: { width: 400, height: 200 } })
+    expect(out[2]).toMatchObject({ position: { x: 1040, y: 0 }, style: { width: 180 } })
+  })
+  it('never shrinks and leaves a board without photos alone', () => {
+    expect(enlargePhotos(nds, 200)).toBe(nds)
+    expect(enlargePhotos([nds[2]], 480)).toEqual([nds[2]])
+  })
+})
