@@ -17,7 +17,6 @@ function AnnotationNode({ data, selected }) {
         <path
           d={RING} fill="none" stroke={color} strokeWidth={4.2} strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
-          style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,.25))' }}
         />
       </svg>
     </div>

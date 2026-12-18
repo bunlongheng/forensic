@@ -58,6 +58,9 @@ export const CONTAINER_TINTS = ['#e5231b', '#2f6fed', '#22c55e', '#f5a623', '#a4
 export const CASCADE_PX = 28
 // Default width for a newly dropped file/image card (height follows aspect ratio).
 export const FILE_CARD_W = 240
+// A new photo lands at its real on-screen size (pixels / devicePixelRatio), at
+// least FILE_CARD_W and at most PHOTO_MAX_W, so a screenshot is readable as pinned.
+export const PHOTO_MAX_W = 560
 // Fallback board-viewport size used to center something when the real
 // bounding rect isn't available yet (e.g. before the canvas has laid out).
 export const VIEWPORT_FALLBACK_W = 800

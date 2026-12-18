@@ -10,8 +10,6 @@ import { tornTopBottom } from '../lib/torn.js'
 // Single-click to write. Empty notes auto-cancel so the board never fills with blanks.
 function autoGrow(el) { if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px' } }
 
-const REST = 'drop-shadow(0 6px 12px rgba(0,0,0,.3))'
-
 function ClipNode({ id, data }) {
   const { updateNodeData, deleteElements } = useReactFlow()
   const editable = data.editable !== false
@@ -54,12 +52,10 @@ function ClipNode({ id, data }) {
         style={{
           width: '100%', minHeight: 54, padding: '20px 17px', boxSizing: 'border-box',
           background: bg, color: '#1b1712',
-          // Torn top + bottom, hard corners. drop-shadow (not box-shadow) so the
-          // shadow follows the ripped silhouette instead of a rectangle.
+          // Torn top + bottom, hard corners.
           clipPath: rip, WebkitClipPath: rip,
           fontFamily: "'Caveat', cursive", fontWeight: 700, fontSize: 22, lineHeight: 1.16,
           whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-          filter: REST,
         }}
       >
         {editing ? (

@@ -23,10 +23,9 @@ function StickerNode({ id, data, selected }) {
         style={{
           width: '100%', height: '100%', containerType: 'size', display: 'grid', placeItems: 'center',
           background: '#fff', borderRadius: '24%', border: '4px solid #fff',
-          boxShadow: '0 5px 13px rgba(0,0,0,.3)',
         }}
       >
-        <span style={{ fontSize: '62cqmin', lineHeight: 1, filter: 'drop-shadow(0 1px 1px rgba(0,0,0,.18))' }}>{emoji}</span>
+        <span style={{ fontSize: '62cqmin', lineHeight: 1 }}>{emoji}</span>
       </div>
     </div>
   )

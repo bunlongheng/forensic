@@ -58,7 +58,7 @@ export function SwitchRow({ label, value, onChange }) {
       }}>
         <span style={{
           position: 'absolute', top: 3, left: value ? 21 : 3, width: 16, height: 16, borderRadius: '50%',
-          background: value ? 'var(--panel)' : '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.3)', transition: 'left .2s', display: 'block',
+          background: value ? 'var(--panel)' : '#fff', transition: 'left .2s', display: 'block',
         }} />
       </button>
     </div>

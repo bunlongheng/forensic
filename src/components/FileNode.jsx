@@ -37,8 +37,7 @@ function FileNode({ data }) {
           // Manila folder stock: warm kraft with a faint fibre gradient.
           background: 'linear-gradient(158deg, #fdf8ec 0%, #f6efdc 55%, #eee3c8 100%)',
           border: '1px solid rgba(60,42,18,.34)', borderRadius: 3,
-          filter: hover ? 'drop-shadow(0 10px 18px rgba(0,0,0,.38))' : 'drop-shadow(0 6px 12px rgba(0,0,0,.3))',
-          transform: hover ? 'translateY(-1.5px)' : 'none', transition: 'transform .13s ease, filter .13s ease',
+          transform: hover ? 'translateY(-1.5px)' : 'none', transition: 'transform .13s ease',
         }}
       >
         {/* Head tab - the kind of exhibit, typed on the folder. */}
@@ -60,7 +59,6 @@ function FileNode({ data }) {
               background: hover ? ink : 'rgba(255,253,246,.72)',
               color: hover ? onInk : ink,
               border: `1.5px solid ${ink}`, borderRadius: 2, padding: 0,
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,.5)',
               transition: 'background .13s ease, color .13s ease',
             }}
           >

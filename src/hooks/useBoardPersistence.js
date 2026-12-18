@@ -216,7 +216,7 @@ export function useBoardPersistence({ board, canEdit, snapshot, restore, fitView
       // A brand-new empty board stays at a calm 100%. (Two rAFs so React Flow has
       // measured the nodes before we fit.)
       if (hasContent) {
-        requestAnimationFrame(() => requestAnimationFrame(() => { if (alive) fitView({ padding: 0.18, duration: 0 }) }))
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (alive) fitView({ padding: 0.04, duration: 0 }) }))
       }
       restoreReady.current = true
     })()

@@ -48,7 +48,6 @@ function NoteNode({ id, data, selected }) {
           borderRadius: variant === 'torn' ? 0 : 4,
           padding: '15px 15px 17px', overflow: 'hidden', color: '#2a241c',
           fontFamily: "Georgia, 'Times New Roman', serif",
-          boxShadow: '0 8px 20px rgba(0,0,0,.32)',
         }}
       >
         {editing ? (

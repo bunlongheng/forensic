@@ -94,7 +94,7 @@ function ImageNode({ id, data, selected }) {
             position: 'absolute', top: 8, right: 8, zIndex: 2, width: 28, height: 28, display: 'grid', placeItems: 'center',
             transform: `scale(${1 / canvasZoom})`, transformOrigin: 'top right',
             borderRadius: 8, cursor: 'pointer', background: 'rgba(255,255,255,.92)', border: '1px solid rgba(0,0,0,.14)',
-            boxShadow: '0 2px 8px rgba(0,0,0,.25)', color: '#16130f',
+            color: '#16130f',
           }}
         >
           <Icon name="sliders" size={15} />
@@ -107,7 +107,6 @@ function ImageNode({ id, data, selected }) {
         clipPath: ripClip, WebkitClipPath: ripClip,
         display: 'flex', flexDirection: 'column',
         border: '1px solid rgba(0,0,0,0.14)',
-        boxShadow: '0 9px 22px rgba(0,0,0,.34)',
       }}>
         <div onDoubleClick={() => setZoom(true)} style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
           <img
@@ -255,7 +254,7 @@ function Lightbox({ src, label, onClose }) {
         ref={imgRef} src={src} alt={label || 'evidence'} draggable={false}
         style={{
           maxWidth: 'calc(100vw - 48px)', maxHeight: 'calc(100dvh - 48px)', width: 'auto', height: 'auto', objectFit: 'contain',
-          borderRadius: 6, boxShadow: '0 24px 60px rgba(0,0,0,.5)', pointerEvents: 'none',
+          borderRadius: 6, pointerEvents: 'none',
           transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`, transition: dragging ? 'none' : 'transform .08s ease-out',
         }}
       />

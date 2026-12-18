@@ -22,7 +22,6 @@ function ProfileNode({ id, data }) {
         background: outline ? '#fbfaf6' : color, color: outline ? color : '#fff',
         display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 21, letterSpacing: '.02em',
         border: outline ? `3px solid ${color}` : '3px solid #fff',
-        boxShadow: '0 6px 14px rgba(0,0,0,.34)',
       }}>{initials}</div>
       {editing ? (
         <input
@@ -35,7 +34,7 @@ function ProfileNode({ id, data }) {
         <div
           onDoubleClick={() => editable && startEdit()}
           className="mono"
-          style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)', background: 'var(--panel)', padding: '2px 8px', borderRadius: 6, whiteSpace: 'nowrap', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }}
+          style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)', background: 'var(--panel)', padding: '2px 8px', borderRadius: 6, whiteSpace: 'nowrap' }}
         >{name}</div>
       )}
     </div>

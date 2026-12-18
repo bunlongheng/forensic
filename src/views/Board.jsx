@@ -95,7 +95,7 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
   const { save, pushThumb } = useBoardPersistence({ board, canEdit, snapshot, restore, fitView, showToast, makeThumb })
   const { undo, redo, canUndo, canRedo } = useUndoRedo({ snapshot, canEdit, restore })
 
-  const fit = useCallback(() => fitView({ padding: 0.2, duration: 400 }), [fitView])
+  const fit = useCallback(() => fitView({ padding: 0.04, duration: 400 }), [fitView])
 
   // Everything that puts something new on the board: drop, paste, the file
   // picker, dragged links, and the tool ring.
@@ -226,7 +226,6 @@ function BoardInner({ board, canEdit, readOnly, theme, themeName, onPickTheme, o
             position: 'absolute', left: 0, top: -25, whiteSpace: 'nowrap',
             background: theme.accent, color: '#fff', fontSize: 10, fontWeight: 700,
             letterSpacing: 0.4, padding: '3px 7px', borderRadius: 4,
-            boxShadow: '0 3px 10px rgba(0,0,0,.35)',
           }}>
             {ghost.same ? `lined up - height ${ghost.h}` : `line up - height ${ghost.h}`}
           </span>

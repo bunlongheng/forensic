@@ -26,9 +26,7 @@ function TextNode({ id, data, selected }) {
     ? { background: 'transparent', padding: 0, fontFamily: 'var(--font-ransom)', fontWeight: 400, fontSize: 34, lineHeight: 1.05, letterSpacing: '.01em', color: data.ink || 'var(--fx-ink)' }
     : {
         background: data.color || '#f7f2e6', padding: '18px 16px',
-        // drop-shadow (not box-shadow) so the shadow follows the ripped edge.
         // Selection glow is applied globally on the node wrapper.
-        filter: 'drop-shadow(0 6px 12px rgba(0,0,0,.26))',
         fontFamily: "'Caveat', cursive", fontWeight: 700, fontSize: 23, lineHeight: 1.14, color: '#1b1a17',
       }
 

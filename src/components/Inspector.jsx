@@ -353,7 +353,7 @@ export function Inspector({ kind, data, onNode, onEdge, onArrange, onUngroup, on
     <div className="fx-noexport" style={{
       position: 'fixed', top: 0, right: 0, bottom: 0, width: PANEL_W, maxWidth: '100vw', zIndex: 'var(--z-chrome)',
       display: 'flex', flexDirection: 'column', background: 'var(--panel-2)', borderLeft: '1px solid var(--border)',
-      boxShadow: '-2px 0 16px rgba(0,0,0,.08)', paddingTop: 'env(safe-area-inset-top)',
+      paddingTop: 'env(safe-area-inset-top)',
     }}>
       <div role="tablist" style={{ display: 'flex', alignItems: 'stretch', background: 'var(--panel)', borderBottom: '1px solid var(--border)', padding: '0 4px', flexShrink: 0 }}>
         {/* Style only exists while something is selected - no dead tab. */}

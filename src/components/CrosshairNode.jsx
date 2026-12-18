@@ -12,7 +12,7 @@ function CrosshairNode({ data, selected }) {
       <NodeResizer isVisible={selected} keepAspectRatio minWidth={40} minHeight={40} lineClassName="line" handleClassName="handle" />
       <NodeHandles />
       <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"
-        style={{ width: '100%', height: '100%', overflow: 'visible', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.45))' }}>
+        style={{ width: '100%', height: '100%', overflow: 'visible' }}>
         <g fill="none" stroke={color} strokeWidth="2" strokeLinecap="round">
           <circle cx="50" cy="50" r="38" />
           <circle cx="50" cy="50" r="26" strokeWidth="1.2" opacity="0.6" />
